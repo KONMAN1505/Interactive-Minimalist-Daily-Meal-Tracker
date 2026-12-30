@@ -1,0 +1,1484 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Daily Minimalist Meal Tracker</title>
+<style>
+  :root {
+    --bg: #f4f7f5;
+    --surface: #ffffff;
+    --text-main: #18231d;
+    --text-muted: #5a6d62;
+    --accent: #22784d;
+    --accent-light: #e6f4ec;
+    --accent-hover: #1a5e3c;
+    --border: #dce5df;
+    --kale-color: #216e47;
+    --kale-bg: #e4f3eb;
+    --bok-color: #327a26;
+    --bok-bg: #e9f5e6;
+    --gym-color: #1d5fa7;
+    --gym-bg: #e7f0fb;
+    --warn-bg: #fff8eb;
+    --warn-border: #f5d698;
+    --warn-text: #8a5300;
+    --shadow: 0 4px 16px rgba(24, 35, 29, 0.06);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+  body { background: var(--bg); color: var(--text-main); line-height: 1.5; padding: 16px 16px 48px; }
+  .container { max-width: 720px; margin: 0 auto; }
+
+  /* Onboarding & Auth Modal */
+  .onboarding-overlay { display: none; position: fixed; inset: 0; background: rgba(24,35,29,0.72); backdrop-filter: blur(5px); z-index: 200; padding: 16px; overflow-y: auto; align-items: flex-start; justify-content: center; }
+  .onboarding-overlay.active { display: flex; }
+  .onboarding-modal { background: var(--surface); border-radius: 18px; padding: 22px; max-width: 560px; width: 100%; box-shadow: 0 16px 40px rgba(0,0,0,0.25); border: 1px solid var(--border); margin: auto; }
+  .onboarding-badge { display: inline-block; background: var(--accent-light); color: var(--accent); font-size: 0.75rem; font-weight: 700; text-transform: uppercase; padding: 4px 10px; border-radius: 999px; margin-bottom: 8px; }
+  .onboarding-modal h2 { font-size: 1.25rem; font-weight: 700; margin-bottom: 4px; }
+  .onboarding-modal p { font-size: 0.84rem; color: var(--text-muted); margin-bottom: 14px; }
+  .auth-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; background: var(--bg); padding: 5px; border-radius: 10px; margin-bottom: 14px; }
+  .auth-tab { border: none; background: transparent; padding: 8px; border-radius: 8px; font-size: 0.84rem; font-weight: 700; color: var(--text-muted); cursor: pointer; }
+  .auth-tab.active { background: var(--surface); color: var(--accent); box-shadow: 0 2px 6px rgba(0,0,0,0.06); }
+  .account-box { background: #f2f8f4; border: 1px solid #c3e2d1; border-radius: 12px; padding: 12px; margin-bottom: 14px; }
+  .account-box-title { font-size: 0.78rem; font-weight: 700; text-transform: uppercase; color: var(--accent); margin-bottom: 8px; letter-spacing: 0.03em; }
+  .ob-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .ob-full { grid-column: 1 / -1; }
+
+  /* Food Swaps */
+  .swaps-section { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--border); }
+  .swaps-title { font-size: 0.85rem; font-weight: 700; margin-bottom: 2px; }
+  .swaps-sub { font-size: 0.77rem; color: var(--text-muted); margin-bottom: 10px; }
+  .swap-cat-list { display: flex; flex-direction: column; gap: 8px; }
+  .swap-row { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 9px 10px; display: grid; grid-template-columns: 1fr; gap: 6px; }
+  @media (min-width: 520px) { .swap-row { grid-template-columns: 115px 1fr 1fr; align-items: center; } }
+  .swap-cat-label { font-size: 0.78rem; font-weight: 700; }
+  .swap-cat-macro { display: block; font-size: 0.69rem; font-weight: 500; color: var(--text-muted); }
+  .swap-select-wrap { display: flex; flex-direction: column; gap: 2px; }
+  .swap-select-wrap span { font-size: 0.67rem; font-weight: 700; text-transform: uppercase; color: var(--text-muted); }
+  .swap-select-wrap select { background: var(--bg); border: 1px solid var(--border); border-radius: 7px; padding: 6px 8px; font-size: 0.8rem; font-weight: 600; color: var(--text-main); width: 100%; }
+
+  /* Header & Buttons */
+  .header-card { background: var(--surface); border-radius: 16px; padding: 20px; box-shadow: var(--shadow); border: 1px solid var(--border); margin-bottom: 16px; }
+  .top-row { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; margin-bottom: 16px; }
+  .title-block h1 { font-size: 1.35rem; font-weight: 700; letter-spacing: -0.02em; }
+  .title-block p { font-size: 0.85rem; color: var(--text-muted); margin-top: 2px; }
+  .status-pills-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; align-items: center; }
+  .acct-pill { display: inline-flex; align-items: center; gap: 6px; background: var(--accent-light); color: var(--accent); font-size: 0.76rem; font-weight: 700; padding: 3px 10px; border-radius: 999px; }
+  .cloud-pill { display: inline-flex; align-items: center; gap: 5px; background: var(--gym-bg); color: var(--gym-color); font-size: 0.74rem; font-weight: 700; padding: 3px 10px; border-radius: 999px; cursor: pointer; border: 1px solid #bfd5ee; }
+  .cloud-pill.local-only { background: var(--warn-bg); color: var(--warn-text); border-color: var(--warn-border); }
+  .header-actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .btn-secondary { background: #f0f3f1; color: var(--text-main); border: 1px solid var(--border); padding: 8px 13px; border-radius: 10px; font-size: 0.85rem; font-weight: 600; cursor: pointer; }
+  .btn-secondary:hover { background: #e2e8e4; }
+  .btn-invite { background: var(--accent-light); color: var(--accent); border: 1px solid #b7dec9; padding: 8px 13px; border-radius: 10px; font-size: 0.85rem; font-weight: 700; cursor: pointer; }
+  .btn-primary { background: var(--accent); color: #fff; border: 1px solid var(--accent); padding: 10px 16px; border-radius: 10px; font-size: 0.88rem; font-weight: 600; cursor: pointer; }
+  .btn-primary:hover { background: var(--accent-hover); }
+  .btn-primary:disabled { opacity: 0.6; cursor: wait; }
+
+  /* Drawers & Invite Box */
+  .invite-box { display: none; background: #f1f8f4; border: 1px solid #b7dec9; border-radius: 14px; padding: 14px 16px; margin-bottom: 16px; }
+  .invite-box.open { display: block; }
+  .invite-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+  .invite-header strong { font-size: 0.92rem; color: var(--accent); }
+  .invite-desc { font-size: 0.81rem; color: var(--text-muted); margin-bottom: 10px; }
+  .invite-url-row { display: flex; gap: 8px; }
+  .invite-url-input { flex: 1; background: #fff; border: 1px solid var(--border); border-radius: 9px; padding: 8px 10px; font-size: 0.82rem; font-family: monospace; }
+
+  .cloud-drawer { display: none; background: #f4f8fd; border: 1px solid #bfd5ee; border-radius: 14px; padding: 16px; margin-bottom: 16px; }
+  .cloud-drawer.open { display: block; }
+  .cloud-steps { font-size: 0.8rem; color: var(--text-muted); margin-bottom: 12px; line-height: 1.45; }
+  .cloud-sql-box { background: #18231d; color: #e6f4ec; font-family: monospace; font-size: 0.74rem; padding: 10px; border-radius: 8px; overflow-x: auto; margin: 8px 0 12px; white-space: pre; }
+
+  .profile-drawer { display: none; background: var(--bg); border: 1px solid var(--border); border-radius: 14px; padding: 16px; margin-bottom: 16px; }
+  .profile-drawer.open { display: block; }
+  .drawer-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+  .drawer-header h2 { font-size: 0.98rem; font-weight: 700; }
+  .form-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+  @media (min-width: 560px) { .form-grid { grid-template-columns: repeat(3, 1fr); } }
+  .form-group { display: flex; flex-direction: column; gap: 4px; }
+  .form-group label { font-size: 0.74rem; font-weight: 700; text-transform: uppercase; color: var(--text-muted); }
+  .form-group input, .form-group select { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; font-size: 0.86rem; color: var(--text-main); width: 100%; }
+  .form-group input[readonly] { background: #e9efec; color: var(--text-muted); cursor: not-allowed; }
+  .height-row { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .calc-preview { margin-top: 12px; padding: 10px 12px; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; font-size: 0.83rem; }
+  .calc-preview strong { color: var(--accent); }
+  .drawer-actions { margin-top: 12px; display: flex; justify-content: flex-end; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+  /* Progress Log & Trend Chart */
+  .progress-log-card { background: var(--surface); border-radius: 16px; border: 1px solid var(--border); box-shadow: var(--shadow); margin-bottom: 16px; overflow: hidden; }
+  .progress-log-header { padding: 14px 18px; display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; cursor: pointer; }
+  .progress-log-title { font-size: 0.96rem; font-weight: 700; }
+  .progress-log-sub { font-size: 0.8rem; color: var(--text-muted); }
+  .bf-goal-bar-wrap { padding: 0 18px 14px; }
+  .bf-goal-stats { display: flex; justify-content: space-between; font-size: 0.78rem; font-weight: 600; margin-bottom: 6px; color: var(--text-muted); gap: 8px; flex-wrap: wrap; }
+  .bf-goal-stats strong { color: var(--accent); }
+
+  /* Visual Trend Chart */
+  .trend-chart-wrap { margin: 0 18px 14px; background: var(--bg); border: 1px solid var(--border); border-radius: 12px; padding: 12px 14px; }
+  .trend-chart-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; font-size: 0.8rem; font-weight: 700; flex-wrap: wrap; gap: 6px; }
+  .trend-legend { display: flex; gap: 12px; font-size: 0.74rem; font-weight: 600; }
+  .leg-wt { color: #1d5fa7; }
+  .leg-bf { color: #22784d; }
+  .trend-svg { width: 100%; height: 120px; display: block; overflow: visible; }
+
+  /* Weekly Summary */
+  .weekly-summary-box { margin: 0 18px 14px; background: var(--bg); border: 1px solid var(--border); border-radius: 12px; padding: 12px 14px; }
+  .weekly-summary-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
+  .weekly-summary-heading { font-size: 0.82rem; font-weight: 700; }
+  .weekly-metrics-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 10px; }
+  .weekly-metric-item { background: var(--surface); border: 1px solid var(--border); border-radius: 9px; padding: 8px 10px; }
+  .weekly-metric-label { font-size: 0.69rem; font-weight: 700; text-transform: uppercase; color: var(--text-muted); }
+  .weekly-metric-val { font-size: 0.95rem; font-weight: 700; margin-top: 2px; }
+  .weekly-metric-sub { font-size: 0.71rem; color: var(--accent); font-weight: 600; }
+  .weekly-prompt-banner { background: var(--warn-bg); border: 1px solid var(--warn-border); color: var(--warn-text); border-radius: 9px; padding: 8px 11px; font-size: 0.79rem; font-weight: 600; display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .weekly-prompt-banner.up-to-date { background: var(--accent-light); border-color: #b7dec9; color: var(--accent); }
+
+  .progress-log-body { display: none; padding: 14px 18px 18px; border-top: 1px solid var(--border); background: #fafcfb; }
+  .progress-log-body.open { display: block; }
+  .checkin-form { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; background: var(--surface); padding: 12px; border-radius: 12px; border: 1px solid var(--border); margin-bottom: 14px; }
+  @media (min-width: 560px) { .checkin-form { grid-template-columns: 1fr 1fr 1fr auto; align-items: end; } }
+  .adaptive-note { font-size: 0.8rem; color: var(--accent); background: var(--accent-light); border: 1px solid #b7dec9; padding: 8px 12px; border-radius: 10px; margin-bottom: 12px; font-weight: 500; }
+  .log-history-list { list-style: none; display: flex; flex-direction: column; gap: 6px; max-height: 200px; overflow-y: auto; }
+  .log-entry { display: flex; justify-content: space-between; align-items: center; background: var(--surface); border: 1px solid var(--border); padding: 8px 12px; border-radius: 10px; font-size: 0.82rem; gap: 8px; flex-wrap: wrap; }
+  .log-plan-badge { background: var(--bg); color: var(--accent); font-weight: 700; font-size: 0.74rem; padding: 3px 8px; border-radius: 6px; }
+  .btn-del-log { background: none; border: none; color: #98a2b3; font-size: 0.85rem; cursor: pointer; padding: 2px 6px; }
+
+  /* Controls & Macros */
+  .controls-stack { display: flex; flex-direction: column; gap: 10px; margin-bottom: 18px; }
+  .control-row { display: grid; grid-template-columns: 1fr; gap: 10px; }
+  @media (min-width: 560px) { .control-row { grid-template-columns: 1fr 1fr; } }
+  .control-box { display: flex; flex-direction: column; gap: 7px; background: var(--bg); padding: 11px 12px; border-radius: 12px; }
+  .control-label { font-size: 0.74rem; font-weight: 700; text-transform: uppercase; color: var(--text-muted); }
+  .tab-group-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+  .tab-group-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; }
+  .rot-btn { background: var(--surface); border: 1px solid var(--border); padding: 8px 6px; border-radius: 9px; font-size: 0.8rem; font-weight: 600; color: var(--text-muted); cursor: pointer; text-align: center; }
+  .rot-btn.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .rot-btn.gym-active { background: var(--gym-color); color: #fff; border-color: var(--gym-color); }
+
+  .macro-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+  @media (min-width: 540px) { .macro-grid { grid-template-columns: repeat(4, 1fr); } }
+  .macro-box { background: var(--bg); padding: 10px 12px; border-radius: 10px; }
+  .macro-header { display: flex; justify-content: space-between; font-size: 0.8rem; font-weight: 600; margin-bottom: 6px; }
+  .macro-val { color: var(--accent); font-weight: 700; }
+  .progress-track { height: 7px; background: #dce5df; border-radius: 999px; overflow: hidden; }
+  .progress-fill { height: 100%; background: var(--accent); width: 0%; border-radius: 999px; transition: width 0.3s ease; }
+
+  /* Essentials & Meals */
+  .essentials-card { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 14px 16px; margin-bottom: 16px; display: flex; flex-wrap: wrap; gap: 10px; box-shadow: var(--shadow); }
+  .essentials-title { font-size: 0.8rem; font-weight: 700; text-transform: uppercase; color: var(--text-muted); width: 100%; }
+  .pill-check { display: flex; align-items: center; gap: 8px; background: var(--bg); border: 1px solid var(--border); padding: 8px 12px; border-radius: 10px; cursor: pointer; font-size: 0.85rem; font-weight: 500; flex: 1 1 220px; }
+  .pill-check.checked { background: var(--accent-light); border-color: var(--accent); color: var(--accent); text-decoration: line-through; }
+
+  .meal-card { background: var(--surface); border-radius: 16px; padding: 18px; box-shadow: var(--shadow); border: 1px solid var(--border); margin-bottom: 16px; }
+  .meal-card.gym-card { border-color: #bfd5ee; }
+  .meal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; padding-bottom: 10px; border-bottom: 1px solid var(--border); gap: 8px; flex-wrap: wrap; }
+  .meal-title { font-size: 1.05rem; font-weight: 700; }
+  .meal-badge { font-size: 0.78rem; font-weight: 600; background: var(--bg); color: var(--text-muted); padding: 4px 10px; border-radius: 999px; }
+  .meal-badge.gym-badge { background: var(--gym-bg); color: var(--gym-color); }
+  .food-list { list-style: none; display: flex; flex-direction: column; gap: 8px; }
+  .food-item { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 11px; background: #fafcfb; border: 1px solid #ebf0ed; cursor: pointer; }
+  .food-item.checked { background: var(--accent-light); border-color: #b7dec9; }
+  .food-item.checked .food-name { text-decoration: line-through; color: var(--text-muted); }
+  .checkbox-custom { width: 22px; height: 22px; border-radius: 6px; border: 2px solid #b5c4bb; display: flex; align-items: center; justify-content: center; flex-shrink: 0; background: #fff; }
+  .food-item.checked .checkbox-custom, .grocery-item.checked .checkbox-custom { background: var(--accent); border-color: var(--accent); }
+  .checkbox-custom svg { width: 14px; height: 14px; stroke: #fff; stroke-width: 3; fill: none; opacity: 0; }
+  .food-item.checked .checkbox-custom svg, .grocery-item.checked .checkbox-custom svg { opacity: 1; }
+  .food-details { flex: 1; display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .food-name { font-size: 0.92rem; font-weight: 600; }
+  .green-tag { display: inline-block; font-size: 0.72rem; font-weight: 700; padding: 2px 7px; border-radius: 6px; margin-left: 6px; text-transform: uppercase; }
+  .tag-kale { background: var(--kale-bg); color: var(--kale-color); }
+  .tag-bok { background: var(--bok-bg); color: var(--bok-color); }
+  .tag-gym { background: var(--gym-bg); color: var(--gym-color); }
+  .food-macros { font-size: 0.78rem; color: var(--text-muted); font-weight: 500; }
+
+  /* Grocery Accordion */
+  .prep-card { background: var(--surface); border-radius: 16px; border: 1px solid var(--border); box-shadow: var(--shadow); overflow: hidden; }
+  .prep-toggle { width: 100%; background: none; border: none; padding: 16px 18px; display: flex; justify-content: space-between; align-items: center; font-size: 0.95rem; font-weight: 700; cursor: pointer; }
+  .prep-content { display: none; padding: 0 18px 18px; border-top: 1px solid var(--border); font-size: 0.88rem; color: var(--text-muted); }
+  .prep-content.open { display: block; padding-top: 14px; }
+  .grocery-toolbar { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; background: var(--bg); padding: 10px 12px; border-radius: 12px; margin-bottom: 12px; }
+  .grocery-controls { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .grocery-control-item { display: flex; align-items: center; gap: 6px; font-size: 0.8rem; font-weight: 600; color: var(--text-main); }
+  .grocery-control-item select { background: var(--surface); border: 1px solid var(--border); border-radius: 7px; padding: 4px 8px; font-size: 0.8rem; font-weight: 600; }
+  .grocery-list { list-style: none; display: grid; grid-template-columns: 1fr; gap: 8px; }
+  @media (min-width: 560px) { .grocery-list { grid-template-columns: 1fr 1fr; } }
+  .grocery-item { display: flex; align-items: flex-start; gap: 10px; background: #fafcfb; border: 1px solid #ebf0ed; padding: 10px 12px; border-radius: 11px; cursor: pointer; }
+  .grocery-item.checked { background: var(--accent-light); border-color: #b7dec9; }
+  .grocery-item.checked .grocery-main { text-decoration: line-through; color: var(--text-muted); }
+  .grocery-main { font-size: 0.88rem; font-weight: 700; color: var(--text-main); }
+  .grocery-sub { font-size: 0.77rem; color: var(--text-muted); }
+
+  .toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%) translateY(80px); background: #18231d; color: #fff; padding: 10px 18px; border-radius: 999px; font-size: 0.85rem; font-weight: 600; opacity: 0; transition: all 0.25s ease; z-index: 300; }
+  .toast.show { transform: translateX(-50%) translateY(0); opacity: 1; }
+</style>
+</head>
+<body>
+
+<div class="onboarding-overlay" id="onboarding-overlay">
+  <div class="onboarding-modal">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+      <span class="onboarding-badge" id="auth-modal-badge">Cross-Device Cloud Account</span>
+      <button id="btn-close-auth" class="btn-secondary" style="display:none;padding:4px 10px;font-size:0.75rem;" onclick="closeAuthModal()">✕ Close</button>
+    </div>
+    <h2 id="auth-modal-title">Create Your Tracker Account</h2>
+    <p id="auth-modal-sub">Sign in with this email &amp; password on any phone, tablet, or computer to load and sync your exact data.</p>
+
+    <div class="auth-tabs">
+      <button class="auth-tab active" id="tab-signup" onclick="switchAuthTab('signup')">Create Account</button>
+      <button class="auth-tab" id="tab-login" onclick="switchAuthTab('login')">Sign In</button>
+    </div>
+
+    <div id="auth-signup-view">
+      <div class="account-box">
+        <div class="account-box-title">1. Account Credentials</div>
+        <div class="ob-grid">
+          <div class="form-group ob-full"><label>Full Name</label><input type="text" id="ob-name" placeholder="Enter your name"></div>
+          <div class="form-group"><label>Email Address</label><input type="email" id="ob-email" placeholder="you@example.com"></div>
+          <div class="form-group"><label>Create Password</label><input type="password" id="ob-password" placeholder="Min. 6 characters"></div>
+        </div>
+      </div>
+
+      <div class="ob-grid">
+        <div class="form-group"><label>Gender</label><select id="ob-gender" onchange="updateOnboardingPreview()"><option value="female">Female</option><option value="male">Male</option></select></div>
+        <div class="form-group"><label>Height (ft / in)</label><div class="height-row"><input type="number" id="ob-ft" min="4" max="7" placeholder="ft" oninput="updateOnboardingPreview()"><input type="number" id="ob-in" min="0" max="11" placeholder="in" oninput="updateOnboardingPreview()"></div></div>
+        <div class="form-group"><label>Current Weight (lbs)</label><input type="number" id="ob-weight" min="80" max="450" placeholder="lbs" oninput="updateOnboardingPreview()"></div>
+        <div class="form-group"><label>Current Body Fat %</label><input type="number" id="ob-bf" min="4" max="60" step="0.5" placeholder="e.g. 24" oninput="updateOnboardingPreview()"></div>
+        <div class="form-group"><label>Goal Body Fat %</label><input type="number" id="ob-target-bf" min="4" max="50" step="0.5" placeholder="e.g. 16" oninput="updateOnboardingPreview()"></div>
+        <div class="form-group"><label>Goal Pace</label><select id="ob-goal" onchange="updateOnboardingPreview()"><option value="cut">Fat Loss (~500 kcal deficit)</option><option value="mild">Steady Cut (~300 kcal deficit)</option><option value="maint">Maintenance</option></select></div>
+      </div>
+
+      <div class="swaps-section">
+        <div class="swaps-title">2. Choose Your Macro-Equivalent Foods (Day A &amp; Day B)</div>
+        <div class="swaps-sub">Pick the same food for both days or rotate A/B days!</div>
+        <div class="swap-cat-list" id="ob-swaps-container"></div>
+      </div>
+
+      <div class="calc-preview" id="ob-preview" style="margin-bottom:14px;"><span>Enter your height, weight &amp; body fat % to calculate your plan.</span></div>
+      <button class="btn-primary" id="btn-submit-signup" style="width:100%;" onclick="completeOnboarding()">Create Account &amp; Start Tracker</button>
+    </div>
+
+    <div id="auth-login-view" style="display:none;">
+      <div class="account-box">
+        <div class="account-box-title">Sign In From Any Device</div>
+        <div class="ob-grid">
+          <div class="form-group ob-full"><label>Email Address</label><input type="email" id="login-email" placeholder="you@example.com"></div>
+          <div class="form-group ob-full"><label>Password</label><input type="password" id="login-password" placeholder="Enter your password"></div>
+        </div>
+      </div>
+      <button class="btn-primary" id="btn-submit-login" style="width:100%;" onclick="loginExistingAccount()">Sign In &amp; Sync My Data</button>
+    </div>
+  </div>
+</div>
+
+<div class="container">
+  <div class="header-card">
+    <div class="top-row">
+      <div class="title-block">
+        <h1 id="header-main-title">Minimalist Fat-Loss Tracker</h1>
+        <p id="subtitle-targets">Target: ~1,750 kcal • 94g Protein • 65g Fiber</p>
+        <div class="status-pills-row">
+          <span class="acct-pill" id="account-status-pill" style="display:none;"></span>
+          <button class="cloud-pill local-only" id="cloud-status-pill" onclick="toggleCloudDrawer()" title="Configure cross-device cloud database">☁️ Setup Cross-Device Sync</button>
+        </div>
+      </div>
+      <div class="header-actions">
+        <button class="btn-invite" onclick="toggleInviteBox()">🔗 Invite Friend</button>
+        <button class="btn-secondary" onclick="toggleProfileDrawer()">👤 My Plan &amp; Foods</button>
+        <button class="btn-secondary" id="btn-auth-action" onclick="handleAuthHeaderAction()">Sign In</button>
+        <button class="btn-secondary" onclick="resetDay()">Reset Day</button>
+      </div>
+    </div>
+
+    <div class="cloud-drawer" id="cloud-drawer">
+      <div class="drawer-header">
+        <h2>☁️ Cross-Device Cloud Sync (Free Supabase Backend)</h2>
+        <button class="btn-secondary" style="padding:4px 10px;font-size:0.78rem;" onclick="toggleCloudDrawer()">✕ Close</button>
+      </div>
+      <p class="cloud-steps">
+        To let you and your friends sign in with the same email on <strong>any phone or computer</strong> and see the exact same synced data:
+        <br>1. Create a free project at <strong>supabase.com</strong>, open <strong>SQL Editor</strong>, and run this 1-time table command:
+      </p>
+      <div class="cloud-sql-box" id="supabase-sql-snippet">CREATE TABLE IF NOT EXISTS tracker_accounts (
+  email TEXT PRIMARY KEY,
+  password_hash TEXT NOT NULL,
+  payload JSONB NOT NULL,
+  updated_at TIMESTAMPTZ DEFAULT NOW()
+);
+ALTER TABLE tracker_accounts DISABLE ROW LEVEL SECURITY;</div>
+      <p class="cloud-steps">2. Paste your Supabase <strong>Project URL</strong> and <strong>anon public API key</strong> below (and/or paste them into <code>DEFAULT_CLOUD_CONFIG</code> inside the HTML file so every invite link connects automatically):</p>
+      <div class="ob-grid" style="margin-bottom:10px;">
+        <div class="form-group"><label>Supabase Project URL</label><input type="url" id="inp-sb-url" placeholder="https://xyzcompany.supabase.co"></div>
+        <div class="form-group"><label>Supabase Anon Key</label><input type="text" id="inp-sb-key" placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6..."></div>
+      </div>
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+        <button class="btn-secondary" style="padding:6px 11px;font-size:0.78rem;" onclick="copySupabaseSql()">📋 Copy SQL Setup</button>
+        <div style="display:flex;gap:8px;">
+          <button class="btn-secondary" style="padding:6px 11px;font-size:0.78rem;" onclick="syncNowManual()">🔄 Sync Now</button>
+          <button class="btn-primary" style="padding:8px 14px;font-size:0.82rem;" onclick="saveCloudConfig()">Save &amp; Connect Cloud</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="invite-box" id="invite-box">
+      <div class="invite-header">
+        <strong>Share Invite Link (Creates Cross-Device Email &amp; Password Account)</strong>
+        <button class="btn-secondary" style="padding:3px 9px;font-size:0.75rem;" onclick="toggleInviteBox()">✕ Close</button>
+      </div>
+      <p class="invite-desc">Sends a clean invite link with zero sender data that prompts your friend or family member to create an account with their own email, password, stats, and food choices:</p>
+      <div class="invite-url-row">
+        <input type="text" class="invite-url-input" id="invite-url-field" readonly>
+        <button class="btn-primary" style="padding:8px 14px;font-size:0.82rem;" onclick="copyInviteLink()">Copy Link</button>
+      </div>
+    </div>
+
+    <div class="profile-drawer" id="profile-drawer">
+      <div class="drawer-header">
+        <h2>Edit My Stats, Goal Body Fat % &amp; Food Choices</h2>
+        <button class="btn-secondary" style="padding:4px 10px;font-size:0.78rem;" onclick="toggleProfileDrawer()">✕ Close</button>
+      </div>
+      <div class="form-grid">
+        <div class="form-group"><label>Name</label><input type="text" id="inp-name" placeholder="e.g., Sarah"></div>
+        <div class="form-group"><label>Account Email</label><input type="email" id="inp-email" placeholder="Not signed in (local plan)" readonly></div>
+        <div class="form-group"><label>Gender</label><select id="inp-gender" onchange="updateCalcPreview()"><option value="male">Male</option><option value="female">Female</option></select></div>
+        <div class="form-group"><label>Height (ft / in)</label><div class="height-row"><input type="number" id="inp-ft" min="4" max="7" value="5" oninput="updateCalcPreview()"><input type="number" id="inp-in" min="0" max="11" value="10" oninput="updateCalcPreview()"></div></div>
+        <div class="form-group"><label>Current Weight (lbs)</label><input type="number" id="inp-weight" min="80" max="450" value="180" oninput="updateCalcPreview()"></div>
+        <div class="form-group"><label>Current Body Fat %</label><input type="number" id="inp-bf" min="4" max="60" step="0.5" value="20" oninput="updateCalcPreview()"></div>
+        <div class="form-group"><label>Goal Body Fat %</label><input type="number" id="inp-target-bf" min="4" max="50" step="0.5" value="14" oninput="updateCalcPreview()"></div>
+        <div class="form-group" style="grid-column: span 2;"><label>Goal Pace</label><select id="inp-goal" onchange="updateCalcPreview()"><option value="cut">Fat Loss (~500 kcal deficit)</option><option value="mild">Steady Cut (~300 kcal deficit)</option><option value="maint">Maintenance</option></select></div>
+      </div>
+      <div class="swaps-section">
+        <div class="swaps-title">Macro-Equivalent Food Choices (Day A &amp; Day B Rotation)</div>
+        <div class="swap-cat-list" id="prof-swaps-container"></div>
+      </div>
+      <div class="calc-preview" id="calc-preview"></div>
+      <div class="drawer-actions">
+        <button class="btn-primary" onclick="saveProfile()">Save &amp; Sync</button>
+      </div>
+    </div>
+
+    <div class="controls-stack">
+      <div class="control-row">
+        <div class="control-box">
+          <span class="control-label">Meal Schedule</span>
+          <div class="tab-group-2">
+            <button class="rot-btn active" id="sched-3" onclick="setSchedule(3)">3 Meals</button>
+            <button class="rot-btn" id="sched-2" onclick="setSchedule(2)">2 Meals (IF)</button>
+          </div>
+        </div>
+        <div class="control-box">
+          <span class="control-label">Training Day Mode</span>
+          <div class="tab-group-2">
+            <button class="rot-btn active" id="gym-off" onclick="setGymBoost(false)">Rest Day</button>
+            <button class="rot-btn" id="gym-on" onclick="setGymBoost(true)">🏋️ Gym Boost (+30g P)</button>
+          </div>
+        </div>
+      </div>
+      <div class="control-box">
+        <span class="control-label" id="rotation-box-label">Daily Food Rotation Mode</span>
+        <div class="tab-group-3">
+          <button class="rot-btn active" id="btn-dayA" onclick="setRotation('dayA')">Kale Day</button>
+          <button class="rot-btn" id="btn-dayB" onclick="setRotation('dayB')">Bok Choy Day</button>
+          <button class="rot-btn" id="btn-split" onclick="setRotation('split')">Split (Both)</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="macro-grid">
+      <div class="macro-box"><div class="macro-header"><span>Calories</span><span class="macro-val"><span id="val-cal">0</span> / <span id="target-cal">1745</span></span></div><div class="progress-track"><div class="progress-fill" id="bar-cal"></div></div></div>
+      <div class="macro-box"><div class="macro-header"><span>Protein</span><span class="macro-val"><span id="val-pro">0</span> / <span id="target-pro">95</span>g</span></div><div class="progress-track"><div class="progress-fill" id="bar-pro"></div></div></div>
+      <div class="macro-box"><div class="macro-header"><span>Carbs</span><span class="macro-val"><span id="val-carb">0</span> / <span id="target-carb">220</span>g</span></div><div class="progress-track"><div class="progress-fill" id="bar-carb"></div></div></div>
+      <div class="macro-box"><div class="macro-header"><span>Fat</span><span class="macro-val"><span id="val-fat">0</span> / <span id="target-fat">59</span>g</span></div><div class="progress-track"><div class="progress-fill" id="bar-fat"></div></div></div>
+    </div>
+  </div>
+
+  <div class="progress-log-card">
+    <div class="progress-log-header" onclick="toggleProgressLog()">
+      <div>
+        <div class="progress-log-title" id="bf-log-title">📉 Body Fat Progress &amp; Adaptive Log</div>
+        <div class="progress-log-sub" id="bf-log-sub">Log weigh-ins &amp; body fat % to auto-adjust your daily portions</div>
+      </div>
+      <span id="log-arrow" style="font-size:0.85rem;font-weight:700;color:var(--text-muted);">▼ Log Check-In</span>
+    </div>
+
+    <div class="bf-goal-bar-wrap">
+      <div class="bf-goal-stats">
+        <span id="bf-bar-left">Current: 20% BF</span>
+        <span id="bf-bar-right"><strong>6.0% BF to goal</strong></span>
+      </div>
+      <div class="progress-track"><div class="progress-fill" id="bar-bf-goal" style="width: 0%;"></div></div>
+    </div>
+
+    <div class="trend-chart-wrap">
+      <div class="trend-chart-head">
+        <span>📈 Weight &amp; Body Fat % Trend</span>
+        <div class="trend-legend">
+          <span class="leg-wt">● Weight (lbs)</span>
+          <span class="leg-bf">● Body Fat %</span>
+        </div>
+      </div>
+      <svg class="trend-svg" id="trend-svg" viewBox="0 0 600 120" preserveAspectRatio="none"></svg>
+    </div>
+
+    <div class="weekly-summary-box">
+      <div class="weekly-summary-top">
+        <span class="weekly-summary-heading">📊 Weekly Average Summary (Last 7 Days)</span>
+        <button class="btn-secondary" style="padding:4px 10px;font-size:0.75rem;" onclick="copyWeeklySummary()">📋 Copy Weekly Summary</button>
+      </div>
+      <div class="weekly-metrics-grid">
+        <div class="weekly-metric-item"><div class="weekly-metric-label">7-Day Avg Weight</div><div class="weekly-metric-val" id="wk-avg-wt">180.0 lbs</div><div class="weekly-metric-sub" id="wk-delta-wt">Baseline</div></div>
+        <div class="weekly-metric-item"><div class="weekly-metric-label">7-Day Avg Body Fat</div><div class="weekly-metric-val" id="wk-avg-bf">20.0%</div><div class="weekly-metric-sub" id="wk-delta-bf">Goal: 14%</div></div>
+        <div class="weekly-metric-item"><div class="weekly-metric-label">Weekly Check-Ins</div><div class="weekly-metric-val" id="wk-count">1 logged</div><div class="weekly-metric-sub" id="wk-last-date">Today</div></div>
+      </div>
+      <div class="weekly-prompt-banner" id="weekly-prompt-banner">
+        <span id="weekly-prompt-text">📅 Please add your weekly body fat % &amp; weight to help track your weight loss!</span>
+        <button class="btn-primary" style="padding:5px 11px;font-size:0.76rem;" onclick="openLogForCheckIn()">+ Log Weekly BF%</button>
+      </div>
+    </div>
+
+    <div class="progress-log-body" id="progress-log-body">
+      <div class="adaptive-note">⚡ Logging a new weight &amp; body fat % automatically recalculates your lean mass, daily calories, and meal portions—and switches to Maintenance once you hit your goal body fat %!</div>
+      <div class="checkin-form">
+        <div class="form-group"><label>Date</label><input type="date" id="log-date"></div>
+        <div class="form-group"><label>Weight (lbs)</label><input type="number" id="log-weight" step="0.2"></div>
+        <div class="form-group"><label>Body Fat %</label><input type="number" id="log-bf" step="0.1"></div>
+        <button class="btn-primary" style="padding:8px 14px;font-size:0.84rem;" onclick="addProgressEntry()">Log &amp; Update</button>
+      </div>
+      <ul class="log-history-list" id="log-history-list"></ul>
+    </div>
+  </div>
+
+  <div class="essentials-card">
+    <div class="essentials-title">Daily Micronutrient Essentials</div>
+    <div class="pill-check" id="ess-salt" onclick="toggleEssential('ess-salt')"><span>🧂</span><span>~¾ tsp Iodized Salt (split across meals)</span></div>
+    <div class="pill-check" id="ess-sun" onclick="toggleEssential('ess-sun')"><span>☀️</span><span>15–20m Midday Sun (or D3 in winter)</span></div>
+  </div>
+
+  <div id="meals-container"></div>
+
+  <div class="prep-card">
+    <button class="prep-toggle" onclick="togglePrep()">
+      <span id="grocery-title">🛒 Custom Grocery List</span>
+      <span id="prep-arrow">▼</span>
+    </button>
+    <div class="prep-content" id="prep-content">
+      <div class="grocery-toolbar">
+        <div class="grocery-controls">
+          <label class="grocery-control-item"><span>Days:</span><select id="groc-days" onchange="updateGrocerySettings()"><option value="3">3 Days</option><option value="5">5 Days</option><option value="7" selected>7 Days</option><option value="14">14 Days</option></select></label>
+          <label class="grocery-control-item"><span>Gym Days:</span><select id="groc-gym-days" onchange="updateGrocerySettings()"><option value="0">0</option><option value="2">2</option><option value="3" selected>3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option></select></label>
+        </div>
+        <div style="display:flex;gap:6px;">
+          <button class="btn-secondary" style="padding:6px 10px;font-size:0.78rem;" onclick="clearGroceryChecks()">Uncheck All</button>
+          <button class="btn-primary" style="padding:6px 12px;font-size:0.78rem;" onclick="copyGroceryList()">📋 Copy List</button>
+        </div>
+      </div>
+      <ul class="grocery-list" id="grocery-list-container"></ul>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast">Saved!</div>
+
+<script>
+  const BASE_CAL = 1745;
+  const ACCOUNTS_STORAGE_KEY = 'minimalistMealTracker_accounts_v1';
+  const CLOUD_CFG_STORAGE_KEY = 'minimalistMealTracker_cloudCfg_v1';
+
+  // Optional: Paste your Supabase URL & Anon Key here before hosting so every device & invite link connects automatically
+  const DEFAULT_CLOUD_CONFIG = {
+    url: "",
+    anonKey: ""
+  };
+
+  const FOOD_CATALOG = {
+    protein: {
+      label: "Primary Protein", macroNote: "~288 kcal • 25g P", roundTo: 0.5,
+      options: {
+        eggs: { name: "Whole Eggs", short: "Eggs", unitSingular: "large whole egg", unitPlural: "large whole eggs", groceryUnit: "large whole eggs", grocRatio: 1 },
+        greek_yogurt: { name: "Greek Yogurt + 1 Egg", short: "Greek Yogurt", unitSingular: "serving (¾ cup 2% Greek yogurt + 1 egg)", unitPlural: "servings (¾ cup 2% Greek yogurt + 1 egg)", groceryUnit: "cups 2% Greek yogurt (+1 egg/day)", grocRatio: 0.75 },
+        tofu: { name: "Extra-Firm Tofu", short: "Firm Tofu", unitSingular: "oz extra-firm tofu", unitPlural: "oz extra-firm tofu", qtyMultiplier: 2.5, groceryUnit: "oz extra-firm tofu", grocRatio: 2.5 },
+        chicken: { name: "Chicken Breast + Olive Oil", short: "Chicken", unitSingular: "oz chicken breast (+ 1 tsp olive oil)", unitPlural: "oz chicken breast (+ 1 tsp olive oil)", groceryUnit: "oz chicken breast", grocRatio: 1 },
+        cottage: { name: "Cottage Cheese + 1 Egg", short: "Cottage Cheese", unitSingular: "serving (¾ cup 2% cottage cheese + 1 egg)", unitPlural: "servings (¾ cup 2% cottage cheese + 1 egg)", groceryUnit: "cups 2% cottage cheese (+1 egg/day)", grocRatio: 0.75 }
+      }
+    },
+    legumes: {
+      label: "Beans / Legumes", macroNote: "~230 kcal • 15g P / cup", roundTo: 0.25,
+      options: {
+        black_pinto: { name: "Black or Pinto Beans", short: "Black/Pinto", unitSingular: "cup cooked black/pinto beans", unitPlural: "cups cooked black/pinto beans", groceryUnit: "lbs dry black/pinto beans", cookedPerLbDry: 7 },
+        lentils: { name: "Brown or Green Lentils", short: "Lentils", unitSingular: "cup cooked lentils", unitPlural: "cups cooked lentils", groceryUnit: "lbs dry lentils", cookedPerLbDry: 6.5 },
+        chickpeas: { name: "Chickpeas", short: "Chickpeas", unitSingular: "cup cooked chickpeas", unitPlural: "cups cooked chickpeas", groceryUnit: "lbs dry chickpeas", cookedPerLbDry: 6.5 },
+        kidney: { name: "Red Kidney Beans", short: "Kidney Beans", unitSingular: "cup cooked kidney beans", unitPlural: "cups cooked kidney beans", groceryUnit: "lbs dry kidney beans", cookedPerLbDry: 7 },
+        edamame: { name: "Shelled Edamame", short: "Edamame", unitSingular: "cup shelled edamame", unitPlural: "cups shelled edamame", groceryUnit: "cups frozen edamame", cookedPerLbDry: 1 }
+      }
+    },
+    grain: {
+      label: "Grain / Carb", macroNote: "~103 kcal • 22.5g C / ½ cup", roundTo: 0.25,
+      options: {
+        white_rice: { name: "White Rice", short: "White Rice", unitSingular: "cup cooked white rice", unitPlural: "cups cooked white rice", groceryUnit: "cups dry white rice", cookedPerDry: 3 },
+        brown_rice: { name: "Brown Rice", short: "Brown Rice", unitSingular: "cup cooked brown rice", unitPlural: "cups cooked brown rice", groceryUnit: "cups dry brown rice", cookedPerDry: 2.75 },
+        quinoa: { name: "Quinoa", short: "Quinoa", unitSingular: "cup cooked quinoa", unitPlural: "cups cooked quinoa", groceryUnit: "cups dry quinoa", cookedPerDry: 3 },
+        oats: { name: "Rolled Oats", short: "Oats", unitSingular: "cup cooked rolled oats", unitPlural: "cups cooked rolled oats", groceryUnit: "cups dry rolled oats", cookedPerDry: 2 },
+        potatoes: { name: "Gold / Sweet Potatoes", short: "Potatoes", unitSingular: "cup diced roasted potatoes", unitPlural: "cups diced roasted potatoes", groceryUnit: "lbs potatoes", cookedPerDry: 2.5 }
+      }
+    },
+    greens: {
+      label: "Leafy Greens", macroNote: "~50 kcal • 4.5g P / cup", roundTo: 0.25,
+      options: {
+        kale: { name: "Kale", short: "Kale", unitSingular: "cup cooked kale", unitPlural: "cups cooked kale", groceryUnit: "bunches fresh kale", cookedPerUnit: 4.5 },
+        bok_choy: { name: "Bok Choy", short: "Bok Choy", unitSingular: "cup cooked bok choy", unitPlural: "cups cooked bok choy", groceryUnit: "heads baby bok choy", cookedPerUnit: 3.5 },
+        spinach: { name: "Spinach", short: "Spinach", unitSingular: "cup cooked spinach", unitPlural: "cups cooked spinach", groceryUnit: "bags (10 oz) spinach", cookedPerUnit: 2.5 },
+        collards: { name: "Collard Greens", short: "Collards", unitSingular: "cup cooked collard greens", unitPlural: "cups cooked collard greens", groceryUnit: "bunches collard greens", cookedPerUnit: 4.5 },
+        broccoli: { name: "Broccoli Florets", short: "Broccoli", unitSingular: "cup cooked broccoli", unitPlural: "cups cooked broccoli", groceryUnit: "crowns broccoli", cookedPerUnit: 2.5 }
+      }
+    },
+    fat: {
+      label: "Healthy Fat", macroNote: "~60 kcal • 6.7g F / ½ tbsp", roundTo: 0.25,
+      options: {
+        olive_oil: { name: "Extra Virgin Olive Oil", short: "Olive Oil", unitSingular: "tbsp olive oil", unitPlural: "tbsp olive oil", qtyMultiplier: 1, groceryUnit: "tbsp olive oil", grocRatio: 1 },
+        avocado: { name: "Fresh Avocado", short: "Avocado", unitSingular: "whole avocado", unitPlural: "whole avocados", qtyMultiplier: 0.5, groceryUnit: "medium avocados", grocRatio: 0.5 },
+        butter: { name: "Grass-Fed Butter / Ghee", short: "Butter/Ghee", unitSingular: "tbsp butter/ghee", unitPlural: "tbsp butter/ghee", qtyMultiplier: 1, groceryUnit: "tbsp butter/ghee", grocRatio: 1 },
+        walnuts: { name: "Chopped Walnuts", short: "Walnuts", unitSingular: "tbsp chopped walnuts", unitPlural: "tbsp chopped walnuts", qtyMultiplier: 2, roundToOverride: 0.5, groceryUnit: "cups walnuts", grocRatio: 0.125 }
+      }
+    }
+  };
+
+  const DEFAULT_SWAPS = {
+    protein: { a: "eggs", b: "eggs" },
+    legumes: { a: "black_pinto", b: "black_pinto" },
+    grain: { a: "white_rice", b: "white_rice" },
+    greens: { a: "kale", b: "bok_choy" },
+    fat: { a: "olive_oil", b: "olive_oil" }
+  };
+
+  const meals3Data = [
+    { id: "meal1", title: "Meal 1: Breakfast Bowl", items: [
+      { id: "m1_eggs", cat: "protein", mealSlot: 1, qty: 4, roundTo: 0.5, cal: 288, pro: 25, carb: 2, fat: 20 },
+      { id: "m1_rice", cat: "grain", mealSlot: 1, qty: 0.5, roundTo: 0.25, cal: 103, pro: 2.2, carb: 22.5, fat: 0.2 },
+      { id: "m1_greens", cat: "greens", mealSlot: 1, qty: 1, roundTo: 0.25, cal: 50, pro: 4.5, carb: 8, fat: 0.5 },
+      { id: "m1_oil", cat: "fat", mealSlot: 1, qty: 0.5, roundTo: 0.25, cal: 60, pro: 0, carb: 0, fat: 6.7 },
+      { id: "m1_milk", qty: 0.5, unit: "cup 2% milk (in coffee or on the side)", roundTo: 0.25, cal: 61, pro: 4, carb: 6, fat: 2.4 }
+    ]},
+    { id: "meal2", title: "Meal 2: Midday Bowl & Greens", items: [
+      { id: "m2_beans", cat: "legumes", mealSlot: 2, qty: 1.25, roundTo: 0.25, cal: 288, pro: 19, carb: 51, fat: 1.1 },
+      { id: "m2_rice", cat: "grain", mealSlot: 2, qty: 0.5, roundTo: 0.25, cal: 103, pro: 2.2, carb: 22.5, fat: 0.2 },
+      { id: "m2_greens", cat: "greens", mealSlot: 2, qty: 1.5, roundTo: 0.25, cal: 75, pro: 6.5, carb: 12, fat: 0.8 },
+      { id: "m2_oil", cat: "fat", mealSlot: 2, qty: 0.5, roundTo: 0.25, suffix: " + iodized salt", cal: 60, pro: 0, carb: 0, fat: 6.7 },
+      { id: "m2_chia", qty: 1, unit: "tbsp chia seeds (stirred into warm bowl)", roundTo: 0.5, cal: 59, pro: 2, carb: 5, fat: 3.7 }
+    ]},
+    { id: "meal3", title: "Meal 3: Dinner Bowl & Chia Pudding", items: [
+      { id: "m3_beans", cat: "legumes", mealSlot: 2, qty: 1.25, roundTo: 0.25, cal: 288, pro: 19, carb: 51, fat: 1.1 },
+      { id: "m3_rice", cat: "grain", mealSlot: 2, qty: 0.5, roundTo: 0.25, cal: 103, pro: 2.2, carb: 22.5, fat: 0.2 },
+      { id: "m3_oil", cat: "fat", mealSlot: 2, qty: 0.5, roundTo: 0.25, suffix: " + iodized salt", cal: 60, pro: 0, carb: 0, fat: 6.7 },
+      { id: "m3_chia_milk", qty: 1, unit: "tbsp chia seeds soaked in 0.5 cup 2% milk + water", roundTo: 0.5, cal: 120, pro: 6, carb: 11, fat: 6.1 }
+    ]}
+  ];
+
+  const meals2Data = [
+    { id: "meal2_1", title: "Meal 1: First Big Meal", items: [
+      { id: "s2_m1_eggs", cat: "protein", mealSlot: 1, qty: 4, roundTo: 0.5, cal: 288, pro: 25, carb: 2, fat: 20 },
+      { id: "s2_m1_beans", cat: "legumes", mealSlot: 1, qty: 1, roundTo: 0.25, cal: 230, pro: 15.2, carb: 40.8, fat: 0.9 },
+      { id: "s2_m1_rice", cat: "grain", mealSlot: 1, qty: 0.75, roundTo: 0.25, cal: 154, pro: 3.3, carb: 33.8, fat: 0.3 },
+      { id: "s2_m1_greens", cat: "greens", mealSlot: 1, qty: 1.25, roundTo: 0.25, cal: 62.5, pro: 5.5, carb: 10, fat: 0.65 },
+      { id: "s2_m1_oil", cat: "fat", mealSlot: 1, qty: 0.75, roundTo: 0.25, suffix: " + iodized salt", cal: 90, pro: 0, carb: 0, fat: 10.1 },
+      { id: "s2_m1_milk", qty: 0.5, unit: "cup 2% milk (in coffee or on the side)", roundTo: 0.25, cal: 61, pro: 4, carb: 6, fat: 2.4 }
+    ]},
+    { id: "meal2_2", title: "Meal 2: Second Big Meal & Chia Pudding", items: [
+      { id: "s2_m2_beans", cat: "legumes", mealSlot: 2, qty: 1.5, roundTo: 0.25, cal: 346, pro: 22.8, carb: 61.2, fat: 1.3 },
+      { id: "s2_m2_rice", cat: "grain", mealSlot: 2, qty: 0.75, roundTo: 0.25, cal: 154, pro: 3.3, carb: 33.8, fat: 0.3 },
+      { id: "s2_m2_greens", cat: "greens", mealSlot: 2, qty: 1.25, roundTo: 0.25, cal: 62.5, pro: 5.5, carb: 10, fat: 0.65 },
+      { id: "s2_m2_oil", cat: "fat", mealSlot: 2, qty: 0.75, roundTo: 0.25, suffix: " + iodized salt", cal: 90, pro: 0, carb: 0, fat: 10.1 },
+      { id: "s2_m2_chia_milk", qty: 2, unit: "tbsp chia seeds + 0.5 cup 2% milk (split or pudding)", roundTo: 0.5, cal: 179, pro: 8, carb: 16, fat: 9.8 }
+    ]}
+  ];
+
+  const gymBoostMeal = {
+    id: "meal_gym", isGym: true, title: "🏋️ Post-Workout Protein Boost",
+    items: [{ id: "gym_protein_boost", qty: 1.25, unit: "scoops whey isolate (or 1 cup liquid egg whites) + 0.5 cup 2% milk", roundTo: 0.25, isGymTag: true, cal: 210, pro: 34, carb: 8, fat: 3.5 }]
+  };
+
+  function getTodayISO() {
+    const d = new Date();
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  }
+
+  function hashPassword(pw) {
+    let h = 2166136261;
+    for (let i = 0; i < pw.length; i++) {
+      h ^= pw.charCodeAt(i);
+      h = Math.imul(h, 16777619);
+    }
+    return (h >>> 0).toString(16);
+  }
+
+  /* Cross-Device Cloud Storage Layer (Supabase REST API) */
+  function getCloudConfig() {
+    try {
+      const saved = JSON.parse(localStorage.getItem(CLOUD_CFG_STORAGE_KEY) || '{}');
+      const url = (saved.url || DEFAULT_CLOUD_CONFIG.url || '').trim().replace(/\/+\$/, '');
+      const anonKey = (saved.anonKey || DEFAULT_CLOUD_CONFIG.anonKey || '').trim();
+      return { url, anonKey, enabled: !!(url && anonKey) };
+    } catch (e) {
+      return { url: '', anonKey: '', enabled: false };
+    }
+  }
+
+  async function cloudFetchAccount(email) {
+    const cfg = getCloudConfig();
+    if (!cfg.enabled) return null;
+    const res = await fetch(`${cfg.url}/rest/v1/tracker_accounts?email=eq.${encodeURIComponent(email)}&select=*`, {
+      headers: {
+        'apikey': cfg.anonKey,
+        'Authorization': `Bearer ${cfg.anonKey}`,
+        'Accept': 'application/json'
+      }
+    });
+    if (!res.ok) throw new Error('Cloud fetch failed');
+    const rows = await res.json();
+    return rows && rows.length > 0 ? rows[0] : null;
+  }
+
+  async function cloudUpsertAccount(email, passwordHash, accountState) {
+    const cfg = getCloudConfig();
+    if (!cfg.enabled) return false;
+    const res = await fetch(`${cfg.url}/rest/v1/tracker_accounts`, {
+      method: 'POST',
+      headers: {
+        'apikey': cfg.anonKey,
+        'Authorization': `Bearer ${cfg.anonKey}`,
+        'Content-Type': 'application/json',
+        'Prefer': 'resolution=merge-duplicates,return=minimal'
+      },
+      body: JSON.stringify({
+        email,
+        password_hash: passwordHash,
+        payload: accountState,
+        updated_at: new Date().toISOString()
+      })
+    });
+    if (!res.ok) throw new Error('Cloud save failed');
+    return true;
+  }
+
+  function getAccountsStore() {
+    try {
+      return JSON.parse(localStorage.getItem(ACCOUNTS_STORAGE_KEY) || '{}');
+    } catch (e) {
+      return {};
+    }
+  }
+
+  function saveAccountsStore(store) {
+    localStorage.setItem(ACCOUNTS_STORAGE_KEY, JSON.stringify(store));
+  }
+
+  function createDefaultPlan() {
+    return {
+      name: "My Base Plan",
+      email: "",
+      isDefault: true,
+      gender: "male",
+      ft: 5,
+      in: 10,
+      weight: 180,
+      startBf: 20,
+      bf: 20,
+      targetBf: 14,
+      goal: "cut",
+      targetCal: 1745,
+      targetPro: 95,
+      scale: 1.0,
+      swaps: JSON.parse(JSON.stringify(DEFAULT_SWAPS)),
+      logs: [{ id: "init_log", date: getTodayISO(), weight: 180, bf: 20, targetCal: 1745, scale: 1.0 }]
+    };
+  }
+
+  let state = { activeAccountEmail: null, passwordHash: null, plan: createDefaultPlan(), rotation: 'dayA', schedule: 3, gymBoost: false, checkedItems: {}, essentials: {}, groceryDays: 7, groceryGymDays: 3, groceryChecked: {}, updatedAt: 0 };
+  let isInviteSession = false, syncTimer = null, syncStatus = 'idle';
+
+  function updateCloudStatusBadge() {
+    const pill = document.getElementById('cloud-status-pill');
+    if (!pill) return;
+    const cfg = getCloudConfig();
+    if (!cfg.enabled) {
+      pill.classList.add('local-only');
+      pill.textContent = '☁️ Setup Cross-Device Sync';
+    } else if (!state.activeAccountEmail) {
+      pill.classList.remove('local-only');
+      pill.textContent = '☁️ Cloud Ready • Sign In to Sync';
+    } else if (syncStatus === 'syncing') {
+      pill.classList.remove('local-only');
+      pill.textContent = '☁️ Syncing across devices...';
+    } else if (syncStatus === 'error') {
+      pill.classList.add('local-only');
+      pill.textContent = '⚠️ Cloud Sync Offline (Saved Locally)';
+    } else {
+      pill.classList.remove('local-only');
+      pill.textContent = '☁️ Synced Across Devices';
+    }
+  }
+
+  function toggleCloudDrawer() {
+    const drawer = document.getElementById('cloud-drawer');
+    document.getElementById('invite-box').classList.remove('open');
+    document.getElementById('profile-drawer').classList.remove('open');
+    drawer.classList.toggle('open');
+    if (drawer.classList.contains('open')) {
+      const cfg = getCloudConfig();
+      document.getElementById('inp-sb-url').value = cfg.url;
+      document.getElementById('inp-sb-key').value = cfg.anonKey;
+    }
+  }
+
+  function copySupabaseSql() {
+    const sql = document.getElementById('supabase-sql-snippet').textContent;
+    const t = document.createElement('textarea'); t.value = sql; document.body.appendChild(t); t.select();
+    try { document.execCommand('copy'); showToast("Supabase SQL copied!"); } catch (e) {}
+    document.body.removeChild(t);
+  }
+
+  async function saveCloudConfig() {
+    const url = document.getElementById('inp-sb-url').value.trim().replace(/\/+\$/, '');
+    const anonKey = document.getElementById('inp-sb-key').value.trim();
+    localStorage.setItem(CLOUD_CFG_STORAGE_KEY, JSON.stringify({ url, anonKey }));
+    updateCloudStatusBadge();
+    if (url && anonKey) {
+      showToast("Cloud config saved! Syncing...");
+      await syncNowManual();
+      document.getElementById('cloud-drawer').classList.remove('open');
+    } else {
+      showToast("Cleared cloud config (local mode)");
+    }
+  }
+
+  async function syncNowManual() {
+    const cfg = getCloudConfig();
+    if (!cfg.enabled) { showToast("Enter Supabase URL & Key first"); return; }
+    if (!state.activeAccountEmail) { showToast("Sign in with an email to sync across devices"); return; }
+    try {
+      syncStatus = 'syncing';
+      updateCloudStatusBadge();
+      const remote = await cloudFetchAccount(state.activeAccountEmail);
+      const localTs = state.updatedAt || 0;
+      const remoteTs = (remote && remote.payload && remote.payload.updatedAt) || 0;
+      if (remote && remote.payload && remoteTs > localTs) {
+        state = normalizeLoadedState({ ...remote.payload, activeAccountEmail: state.activeAccountEmail, passwordHash: remote.password_hash });
+        saveLocalCacheOnly();
+        render();
+        showToast("Pulled latest data from cloud!");
+      } else {
+        const pwHash = state.passwordHash || (getAccountsStore()[state.activeAccountEmail]?.passwordHash) || '';
+        if (pwHash) {
+          await cloudUpsertAccount(state.activeAccountEmail, pwHash, state);
+          showToast("All data synced to cloud!");
+        }
+      }
+      syncStatus = 'synced';
+    } catch (e) {
+      syncStatus = 'error';
+      showToast("Cloud sync error — check Supabase URL/Key & table");
+    }
+    updateCloudStatusBadge();
+  }
+
+  function switchAuthTab(tab) {
+    document.getElementById('tab-signup').classList.toggle('active', tab === 'signup');
+    document.getElementById('tab-login').classList.toggle('active', tab === 'login');
+    document.getElementById('auth-signup-view').style.display = tab === 'signup' ? 'block' : 'none';
+    document.getElementById('auth-login-view').style.display = tab === 'login' ? 'block' : 'none';
+  }
+
+  function openAuthModal(defaultTab = 'signup', allowClose = false) {
+    renderSwapSelectors('ob', DEFAULT_SWAPS);
+    switchAuthTab(defaultTab);
+    document.getElementById('btn-close-auth').style.display = allowClose ? 'inline-block' : 'none';
+    document.getElementById('onboarding-overlay').classList.add('active');
+  }
+
+  function closeAuthModal() {
+    document.getElementById('onboarding-overlay').classList.remove('active');
+  }
+
+  function normalizeLoadedState(raw) {
+    const merged = { ...state, ...raw };
+    if (!merged.plan && Array.isArray(merged.profiles) && merged.profiles.length > 0) {
+      merged.plan = merged.profiles.find(p => p.id === merged.activeProfileId) || merged.profiles[0];
+    }
+    delete merged.profiles;
+    delete merged.activeProfileId;
+    if (!merged.plan) merged.plan = createDefaultPlan();
+    return merged;
+  }
+
+  async function loadState() {
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('sb_url') && params.get('sb_key')) {
+      localStorage.setItem(CLOUD_CFG_STORAGE_KEY, JSON.stringify({ url: params.get('sb_url'), anonKey: params.get('sb_key') }));
+    }
+
+    isInviteSession = params.get('invite') === '1' || window.location.hash === '#invite';
+
+    if (isInviteSession) {
+      state = { activeAccountEmail: null, passwordHash: null, plan: createDefaultPlan(), rotation: 'dayA', schedule: 3, gymBoost: false, checkedItems: {}, essentials: {}, groceryDays: 7, groceryGymDays: 3, groceryChecked: {}, updatedAt: 0 };
+      openAuthModal('signup', false);
+      return;
+    }
+
+    const activeEmail = sessionStorage.getItem('minimalistMealTracker_loggedInEmail') || localStorage.getItem('minimalistMealTracker_lastEmail');
+    if (activeEmail) {
+      const accts = getAccountsStore();
+      if (accts[activeEmail] && accts[activeEmail].state) {
+        state = normalizeLoadedState({ ...accts[activeEmail].state, activeAccountEmail: activeEmail, passwordHash: accts[activeEmail].passwordHash });
+      }
+      const cfg = getCloudConfig();
+      if (cfg.enabled) {
+        try {
+          syncStatus = 'syncing';
+          updateCloudStatusBadge();
+          const remote = await cloudFetchAccount(activeEmail);
+          if (remote && remote.payload) {
+            const remoteTs = remote.payload.updatedAt || 0;
+            if (remoteTs >= (state.updatedAt || 0)) {
+              state = normalizeLoadedState({ ...remote.payload, activeAccountEmail: activeEmail, passwordHash: remote.password_hash });
+              saveLocalCacheOnly();
+            }
+          }
+          syncStatus = 'synced';
+        } catch (e) {
+          syncStatus = 'error';
+        }
+      }
+      if (state.activeAccountEmail) return;
+    }
+
+    state = { activeAccountEmail: null, passwordHash: null, plan: createDefaultPlan(), rotation: 'dayA', schedule: 3, gymBoost: false, checkedItems: {}, essentials: {}, groceryDays: 7, groceryGymDays: 3, groceryChecked: {}, updatedAt: 0 };
+    openAuthModal('signup', false);
+  }
+
+  function saveLocalCacheOnly() {
+    if (state.activeAccountEmail) {
+      const accts = getAccountsStore();
+      accts[state.activeAccountEmail] = {
+        email: state.activeAccountEmail,
+        name: state.plan?.name || '',
+        passwordHash: state.passwordHash || accts[state.activeAccountEmail]?.passwordHash || '',
+        state
+      };
+      saveAccountsStore(accts);
+      localStorage.setItem('minimalistMealTracker_lastEmail', state.activeAccountEmail);
+      sessionStorage.setItem('minimalistMealTracker_loggedInEmail', state.activeAccountEmail);
+      return;
+    }
+    if (!isInviteSession) {
+      localStorage.setItem('minimalistMealTracker_v10', JSON.stringify(state));
+    }
+  }
+
+  function saveState() {
+    state.updatedAt = Date.now();
+    saveLocalCacheOnly();
+
+    if (state.activeAccountEmail && getCloudConfig().enabled) {
+      syncStatus = 'syncing';
+      updateCloudStatusBadge();
+      clearTimeout(syncTimer);
+      syncTimer = setTimeout(async () => {
+        try {
+          const pwHash = state.passwordHash || getAccountsStore()[state.activeAccountEmail]?.passwordHash || '';
+          if (pwHash) {
+            await cloudUpsertAccount(state.activeAccountEmail, pwHash, state);
+            syncStatus = 'synced';
+          }
+        } catch (e) {
+          syncStatus = 'error';
+        }
+        updateCloudStatusBadge();
+      }, 400);
+    }
+  }
+
+  function getActivePlan() {
+    if (!state.plan) state.plan = createDefaultPlan();
+    const prof = state.plan;
+    if (!prof.swaps) prof.swaps = JSON.parse(JSON.stringify(DEFAULT_SWAPS));
+    if (prof.startBf === undefined) prof.startBf = prof.bf;
+    if (prof.targetBf === undefined) prof.targetBf = Math.max(8, prof.bf - 5);
+    if (!prof.logs) prof.logs = [];
+    return prof;
+  }
+
+  function renderSwapSelectors(prefix, currentSwaps) {
+    const container = document.getElementById(`${prefix}-swaps-container`);
+    if (!container) return;
+    container.innerHTML = '';
+    const swaps = currentSwaps || DEFAULT_SWAPS;
+    Object.keys(FOOD_CATALOG).forEach(catKey => {
+      const cat = FOOD_CATALOG[catKey];
+      const valA = (swaps[catKey] && swaps[catKey].a) || Object.keys(cat.options)[0];
+      const valB = (swaps[catKey] && swaps[catKey].b) || valA;
+      let optsA = '', optsB = '';
+      Object.keys(cat.options).forEach(k => {
+        optsA += `<option value="${k}" ${k === valA ? 'selected' : ''}>${cat.options[k].name}</option>`;
+        optsB += `<option value="${k}" ${k === valB ? 'selected' : ''}>${cat.options[k].name}</option>`;
+      });
+      const row = document.createElement('div');
+      row.className = 'swap-row';
+      row.innerHTML = `<div class="swap-cat-label">${cat.label}<span class="swap-cat-macro">${cat.macroNote}</span></div>
+        <div class="swap-select-wrap"><span>Day A</span><select id="${prefix}-swap-${catKey}-a">${optsA}</select></div>
+        <div class="swap-select-wrap"><span>Day B</span><select id="${prefix}-swap-${catKey}-b">${optsB}</select></div>`;
+      container.appendChild(row);
+    });
+  }
+
+  function readSwapSelectors(prefix) {
+    const res = {};
+    Object.keys(FOOD_CATALOG).forEach(k => {
+      const first = Object.keys(FOOD_CATALOG[k].options)[0];
+      res[k] = { a: document.getElementById(`${prefix}-swap-${k}-a`)?.value || first, b: document.getElementById(`${prefix}-swap-${k}-b`)?.value || first };
+    });
+    return res;
+  }
+
+  function calculateStats(gender, ft, inches, weightLbs, bfPct, goal, targetBfPct) {
+    const clampedBf = Math.max(4, Math.min(60, bfPct));
+    const leanMassKg = (weightLbs * 0.45359237) * (1 - clampedBf / 100);
+    const leanMassLbs = weightLbs * (1 - clampedBf / 100);
+    const tdee = Math.round(((370 + 21.6 * leanMassKg) * 1.45) + (((ft * 12) + inches - 68) * 4) + (gender === 'male' ? 40 : -40));
+    const reachedGoal = (targetBfPct !== undefined && !isNaN(targetBfPct) && clampedBf <= targetBfPct);
+    const deficit = (reachedGoal || goal === 'maint') ? 0 : (goal === 'mild' ? 300 : 500);
+    const targetCal = Math.max(gender === 'female' ? 1200 : 1400, Math.round((tdee - deficit) / 5) * 5);
+    return { targetCal, targetPro: Math.max(70, Math.round(leanMassLbs * 0.78)), scale: Number((targetCal / BASE_CAL).toFixed(2)), reachedGoal };
+  }
+
+  function updateOnboardingPreview() {
+    const ft = parseFloat(document.getElementById('ob-ft').value), weight = parseFloat(document.getElementById('ob-weight').value), bf = parseFloat(document.getElementById('ob-bf').value), targetBf = parseFloat(document.getElementById('ob-target-bf').value);
+    if (!ft || !weight || !bf) return;
+    const stats = calculateStats(document.getElementById('ob-gender').value, ft, parseFloat(document.getElementById('ob-in').value) || 0, weight, bf, document.getElementById('ob-goal').value, targetBf);
+    document.getElementById('ob-preview').innerHTML = `<span>Your Custom Target: <strong>${stats.targetCal} kcal</strong> • <strong>~${stats.targetPro}g Protein</strong> (${stats.scale}x portions)</span>`;
+  }
+
+  async function completeOnboarding() {
+    const name = document.getElementById('ob-name').value.trim();
+    const email = document.getElementById('ob-email').value.trim().toLowerCase();
+    const password = document.getElementById('ob-password').value;
+    const gender = document.getElementById('ob-gender').value;
+    const ft = parseFloat(document.getElementById('ob-ft').value);
+    const inches = parseFloat(document.getElementById('ob-in').value) || 0;
+    const weight = parseFloat(document.getElementById('ob-weight').value);
+    const bf = parseFloat(document.getElementById('ob-bf').value);
+
+    if (!name) { showToast("Please enter your name"); return; }
+    if (!email || !email.includes('@')) { showToast("Please enter a valid email address"); return; }
+    if (!password || password.length < 6) { showToast("Password must be at least 6 characters"); return; }
+    if (!ft || !weight || !bf) { showToast("Please fill in your height, weight, and body fat %"); return; }
+
+    const btn = document.getElementById('btn-submit-signup');
+    btn.disabled = true;
+    btn.textContent = "Creating Account...";
+
+    try {
+      const cfg = getCloudConfig();
+      if (cfg.enabled) {
+        const existingCloud = await cloudFetchAccount(email);
+        if (existingCloud) {
+          showToast("This email already exists in cloud. Please Sign In.");
+          switchAuthTab('login');
+          document.getElementById('login-email').value = email;
+          btn.disabled = false;
+          btn.textContent = "Create Account & Start Tracker";
+          return;
+        }
+      } else {
+        const accts = getAccountsStore();
+        if (accts[email]) {
+          showToast("This email already has an account. Please Sign In.");
+          switchAuthTab('login');
+          document.getElementById('login-email').value = email;
+          btn.disabled = false;
+          btn.textContent = "Create Account & Start Tracker";
+          return;
+        }
+      }
+
+      const rawTargetBf = parseFloat(document.getElementById('ob-target-bf').value);
+      const targetBf = !isNaN(rawTargetBf) ? rawTargetBf : Math.max(8, bf - 5);
+      const goal = document.getElementById('ob-goal').value;
+      const stats = calculateStats(gender, ft, inches, weight, bf, goal, targetBf);
+      const pwHash = hashPassword(password);
+
+      const newUserState = {
+        activeAccountEmail: email,
+        passwordHash: pwHash,
+        updatedAt: Date.now(),
+        plan: {
+          name,
+          email,
+          isDefault: false,
+          gender,
+          ft,
+          in: inches,
+          weight,
+          startBf: bf,
+          bf,
+          targetBf,
+          goal,
+          targetCal: stats.targetCal,
+          targetPro: stats.targetPro,
+          scale: stats.scale,
+          swaps: readSwapSelectors('ob'),
+          logs: [{ id: "init_" + Date.now(), date: getTodayISO(), weight, bf, targetCal: stats.targetCal, scale: stats.scale }]
+        },
+        rotation: 'dayA',
+        schedule: 3,
+        gymBoost: false,
+        checkedItems: {},
+        essentials: {},
+        groceryDays: 7,
+        groceryGymDays: 3,
+        groceryChecked: {}
+      };
+
+      if (cfg.enabled) {
+        await cloudUpsertAccount(email, pwHash, newUserState);
+        syncStatus = 'synced';
+      }
+
+      state = newUserState;
+      isInviteSession = false;
+      saveLocalCacheOnly();
+
+      try { window.history.replaceState({}, document.title, window.location.origin + window.location.pathname); } catch (e) {}
+      closeAuthModal();
+      render();
+      showToast(cfg.enabled ? `Cloud account created for ${email}!` : `Account created for ${email}!`);
+    } catch (e) {
+      showToast("Error creating cloud account. Check connection.");
+    } finally {
+      btn.disabled = false;
+      btn.textContent = "Create Account & Start Tracker";
+    }
+  }
+
+  async function loginExistingAccount() {
+    const email = document.getElementById('login-email').value.trim().toLowerCase();
+    const password = document.getElementById('login-password').value;
+    if (!email || !password) { showToast("Enter your email and password"); return; }
+
+    const btn = document.getElementById('btn-submit-login');
+    btn.disabled = true;
+    btn.textContent = "Signing In & Syncing...";
+
+    try {
+      const pwHash = hashPassword(password);
+      const cfg = getCloudConfig();
+      let matchedState = null;
+
+      if (cfg.enabled) {
+        const remote = await cloudFetchAccount(email);
+        if (remote) {
+          if (remote.password_hash !== pwHash) {
+            showToast("Invalid email or password");
+            btn.disabled = false;
+            btn.textContent = "Sign In & Sync My Data";
+            return;
+          }
+          matchedState = normalizeLoadedState({ ...remote.payload, activeAccountEmail: email, passwordHash: pwHash });
+          syncStatus = 'synced';
+        }
+      }
+
+      if (!matchedState) {
+        const accts = getAccountsStore();
+        const localRec = accts[email];
+        if (!localRec || localRec.passwordHash !== pwHash) {
+          showToast(cfg.enabled ? "Account not found or wrong password" : "Invalid email or password (or setup Cloud Sync for other devices)");
+          btn.disabled = false;
+          btn.textContent = "Sign In & Sync My Data";
+          return;
+        }
+        matchedState = normalizeLoadedState({ ...localRec.state, activeAccountEmail: email, passwordHash: pwHash });
+        if (cfg.enabled) {
+          await cloudUpsertAccount(email, pwHash, matchedState);
+          syncStatus = 'synced';
+        }
+      }
+
+      state = matchedState;
+      isInviteSession = false;
+      saveLocalCacheOnly();
+
+      try { window.history.replaceState({}, document.title, window.location.origin + window.location.pathname); } catch (e) {}
+      closeAuthModal();
+      render();
+      showToast(`Signed in as ${email}`);
+    } catch (e) {
+      showToast("Cloud sign-in failed — check network or Supabase config");
+    } finally {
+      btn.disabled = false;
+      btn.textContent = "Sign In & Sync My Data";
+    }
+  }
+
+  function handleAuthHeaderAction() {
+    if (state.activeAccountEmail) {
+      sessionStorage.removeItem('minimalistMealTracker_loggedInEmail');
+      localStorage.removeItem('minimalistMealTracker_lastEmail');
+      state = { activeAccountEmail: null, passwordHash: null, plan: createDefaultPlan(), rotation: 'dayA', schedule: 3, gymBoost: false, checkedItems: {}, essentials: {}, groceryDays: 7, groceryGymDays: 3, groceryChecked: {}, updatedAt: 0 };
+      render();
+      openAuthModal('login', false);
+      showToast("Signed out of personal account");
+    } else {
+      openAuthModal('signup', false);
+    }
+  }
+
+  function toggleInviteBox() {
+    const box = document.getElementById('invite-box');
+    document.getElementById('profile-drawer').classList.remove('open');
+    document.getElementById('cloud-drawer').classList.remove('open');
+    box.classList.toggle('open');
+    if (box.classList.contains('open')) {
+      const base = window.location.href.split('?')[0].split('#')[0];
+      const cfg = getCloudConfig();
+      const cloudParams = cfg.enabled ? `&sb_url=${encodeURIComponent(cfg.url)}&sb_key=${encodeURIComponent(cfg.anonKey)}` : '';
+      document.getElementById('invite-url-field').value = `${base}?invite=1${cloudParams}`;
+    }
+  }
+
+  function copyInviteLink() {
+    const input = document.getElementById('invite-url-field');
+    input.select(); input.setSelectionRange(0, 99999);
+    try { document.execCommand('copy'); showToast("Invite link copied!"); } catch (e) {}
+  }
+
+  function toggleProfileDrawer() {
+    const drawer = document.getElementById('profile-drawer');
+    document.getElementById('invite-box').classList.remove('open');
+    document.getElementById('cloud-drawer').classList.remove('open');
+    drawer.classList.toggle('open');
+    if (drawer.classList.contains('open')) populateFormFromActive();
+  }
+
+  function populateFormFromActive() {
+    const prof = getActivePlan();
+    document.getElementById('inp-name').value = prof.isDefault ? "" : prof.name;
+    document.getElementById('inp-email').value = state.activeAccountEmail || prof.email || "";
+    document.getElementById('inp-gender').value = prof.gender || "male";
+    document.getElementById('inp-ft').value = prof.ft || 5;
+    document.getElementById('inp-in').value = prof.in !== undefined ? prof.in : 10;
+    document.getElementById('inp-weight').value = prof.weight || 180;
+    document.getElementById('inp-bf').value = prof.bf || 20;
+    document.getElementById('inp-target-bf').value = prof.targetBf || Math.max(8, (prof.bf || 20) - 5);
+    document.getElementById('inp-goal').value = prof.goal || "cut";
+    renderSwapSelectors('prof', prof.swaps || DEFAULT_SWAPS);
+    updateCalcPreview();
+  }
+
+  function updateCalcPreview() {
+    const stats = calculateStats(document.getElementById('inp-gender').value, parseFloat(document.getElementById('inp-ft').value) || 5, parseFloat(document.getElementById('inp-in').value) || 0, parseFloat(document.getElementById('inp-weight').value) || 160, parseFloat(document.getElementById('inp-bf').value) || 20, document.getElementById('inp-goal').value, parseFloat(document.getElementById('inp-target-bf').value));
+    document.getElementById('calc-preview').innerHTML = `<span>Calculated Plan: <strong>${stats.targetCal} kcal</strong> • <strong>~${stats.targetPro}g Protein</strong> (${stats.scale}x portions)</span>`;
+  }
+
+  function saveProfile() {
+    const rawName = document.getElementById('inp-name').value.trim();
+    const gender = document.getElementById('inp-gender').value;
+    const ft = parseFloat(document.getElementById('inp-ft').value) || 5;
+    const inches = parseFloat(document.getElementById('inp-in').value) || 0;
+    const weight = parseFloat(document.getElementById('inp-weight').value) || 160;
+    const bf = parseFloat(document.getElementById('inp-bf').value) || 20;
+    const rawTargetBf = parseFloat(document.getElementById('inp-target-bf').value);
+    const targetBf = !isNaN(rawTargetBf) ? rawTargetBf : Math.max(8, bf - 5);
+    const goal = document.getElementById('inp-goal').value;
+    const swaps = readSwapSelectors('prof');
+    const stats = calculateStats(gender, ft, inches, weight, bf, goal, targetBf);
+    const active = getActivePlan();
+
+    Object.assign(active, {
+      name: rawName || (active.isDefault ? "My Base Plan" : active.name),
+      email: state.activeAccountEmail || active.email || "",
+      isDefault: false,
+      gender,
+      ft,
+      in: inches,
+      weight,
+      bf,
+      targetBf,
+      goal,
+      targetCal: stats.targetCal,
+      targetPro: stats.targetPro,
+      scale: stats.scale,
+      swaps
+    });
+
+    if (!active.logs || !active.logs.length) {
+      active.startBf = bf;
+      active.logs = [{ id: "init_" + Date.now(), date: getTodayISO(), weight, bf, targetCal: stats.targetCal, scale: stats.scale }];
+    }
+
+    saveState();
+    document.getElementById('profile-drawer').classList.remove('open');
+    render();
+    showToast(`Saved your plan (${stats.targetCal} kcal)!`);
+  }
+
+  /* Progress Log, Weekly Summary & Visual SVG Chart */
+  function toggleProgressLog() {
+    const body = document.getElementById('progress-log-body'); body.classList.toggle('open');
+    document.getElementById('log-arrow').textContent = body.classList.contains('open') ? '▲ Close Log' : '▼ Log Check-In';
+  }
+
+  function openLogForCheckIn() {
+    const body = document.getElementById('progress-log-body');
+    if (!body.classList.contains('open')) { body.classList.add('open'); document.getElementById('log-arrow').textContent = '▲ Close Log'; }
+    const bfInput = document.getElementById('log-bf'); if (bfInput) { bfInput.focus(); bfInput.select(); }
+  }
+
+  function renderTrendChart(logs) {
+    const svg = document.getElementById('trend-svg');
+    if (!svg) return;
+    const chrono = [...logs].reverse();
+    if (chrono.length === 0) { svg.innerHTML = ''; return; }
+    const points = chrono.length === 1 ? [chrono[0], chrono[0]] : chrono;
+    const wMin = Math.min(...points.map(p => p.weight)) - 2, wMax = Math.max(...points.map(p => p.weight)) + 2;
+    const bMin = Math.min(...points.map(p => p.bf)) - 1, bMax = Math.max(...points.map(p => p.bf)) + 1;
+    const padX = 28, padY = 18, W = 600 - padX * 2, H = 120 - padY * 2;
+
+    const getX = i => padX + (i / (points.length - 1)) * W;
+    const getYW = w => padY + H - ((w - wMin) / Math.max(1, wMax - wMin)) * H;
+    const getYB = b => padY + H - ((b - bMin) / Math.max(0.5, bMax - bMin)) * H;
+
+    const wtPath = points.map((p, i) => `${i === 0 ? 'M' : 'L'}${getX(i).toFixed(1)},${getYW(p.weight).toFixed(1)}`).join(' ');
+    const bfPath = points.map((p, i) => `${i === 0 ? 'M' : 'L'}${getX(i).toFixed(1)},${getYB(p.bf).toFixed(1)}`).join(' ');
+
+    let dots = '';
+    points.forEach((p, i) => {
+      if (chrono.length === 1 && i === 1) return;
+      const x = getX(i).toFixed(1), yw = getYW(p.weight).toFixed(1), yb = getYB(p.bf).toFixed(1);
+      dots += `<circle cx="${x}" cy="${yw}" r="4" fill="#1d5fa7"/><text x="${x}" y="${Number(yw) - 7}" font-size="10" font-weight="700" fill="#1d5fa7" text-anchor="middle">${p.weight}lb</text>`;
+      dots += `<circle cx="${x}" cy="${yb}" r="4" fill="#22784d"/><text x="${x}" y="${Number(yb) + 14}" font-size="10" font-weight="700" fill="#22784d" text-anchor="middle">${p.bf}%</text>`;
+    });
+
+    svg.innerHTML = `<line x1="${padX}" y1="${padY + H}" x2="${600 - padX}" y2="${padY + H}" stroke="#dce5df" stroke-width="1"/>
+      <path d="${wtPath}" fill="none" stroke="#1d5fa7" stroke-width="2.5" stroke-linecap="round"/>
+      <path d="${bfPath}" fill="none" stroke="#22784d" stroke-width="2.5" stroke-dasharray="4 3" stroke-linecap="round"/>
+      ${dots}`;
+  }
+
+  function computeWeeklyStats(prof) {
+    const logs = prof.logs || [], todayMs = new Date(getTodayISO() + "T00:00:00").getTime(), dayMs = 86400000;
+    const curWk = logs.filter(e => { const d = todayMs - new Date(e.date + "T00:00:00").getTime(); return d >= 0 && d < 7 * dayMs; });
+    const prevWk = logs.filter(e => { const d = todayMs - new Date(e.date + "T00:00:00").getTime(); return d >= 7 * dayMs && d < 14 * dayMs; });
+    const sample = curWk.length ? curWk : (logs.length ? [logs[0]] : []);
+    const avgWt = sample.length ? Number((sample.reduce((s, e) => s + e.weight, 0) / sample.length).toFixed(1)) : prof.weight;
+    const avgBf = sample.length ? Number((sample.reduce((s, e) => s + e.bf, 0) / sample.length).toFixed(1)) : prof.bf;
+    let wtDelta = null, bfDelta = null;
+    if (prevWk.length) {
+      wtDelta = Number((avgWt - prevWk.reduce((s, e) => s + e.weight, 0) / prevWk.length).toFixed(1));
+      bfDelta = Number((avgBf - prevWk.reduce((s, e) => s + e.bf, 0) / prevWk.length).toFixed(1));
+    } else if (logs.length > 1) {
+      wtDelta = Number((avgWt - logs[logs.length - 1].weight).toFixed(1));
+      bfDelta = Number((avgBf - logs[logs.length - 1].bf).toFixed(1));
+    }
+    const daysSinceLast = logs.length ? Math.max(0, Math.round((todayMs - new Date(logs[0].date + "T00:00:00").getTime()) / dayMs)) : 0;
+    return { avgWt, avgBf, wtDelta, bfDelta, weekLogCount: curWk.length, daysSinceLast, lastDateLabel: daysSinceLast === 0 ? "Today" : `${daysSinceLast}d ago` };
+  }
+
+  function copyWeeklySummary() {
+    const prof = getActivePlan(), wk = computeWeeklyStats(prof);
+    const txt = `📊 Weekly Summary (${prof.name}):\n• 7-Day Avg Weight: ${wk.avgWt} lbs\n• 7-Day Avg Body Fat: ${wk.avgBf}% (Goal: ${prof.targetBf}%)\n• Active Daily Target: ${prof.targetCal} kcal • ${prof.targetPro}g P (${prof.scale}x)`;
+    const t = document.createElement('textarea'); t.value = txt; document.body.appendChild(t); t.select();
+    try { document.execCommand('copy'); showToast("Weekly summary copied!"); } catch (e) {}
+    document.body.removeChild(t);
+  }
+
+  function addProgressEntry() {
+    const prof = getActivePlan(), dateVal = document.getElementById('log-date').value || getTodayISO(), weightVal = parseFloat(document.getElementById('log-weight').value), bfVal = parseFloat(document.getElementById('log-bf').value);
+    if (!weightVal || isNaN(bfVal) || bfVal < 4 || bfVal > 60) { showToast("Enter valid weight and body fat %"); return; }
+    const stats = calculateStats(prof.gender, prof.ft, prof.in, weightVal, bfVal, prof.goal, prof.targetBf);
+    Object.assign(prof, { weight: weightVal, bf: bfVal, targetCal: stats.targetCal, targetPro: stats.targetPro, scale: stats.scale });
+    if (stats.reachedGoal) prof.goal = 'maint';
+    prof.logs.unshift({ id: "log_" + Date.now(), date: dateVal, weight: weightVal, bf: bfVal, targetCal: stats.targetCal, scale: stats.scale });
+    prof.logs.sort((a, b) => b.date.localeCompare(a.date));
+    saveState(); render();
+    showToast(`Weekly BF% logged! Updated to ${stats.targetCal} kcal (${stats.scale}x)`);
+  }
+
+  function deleteProgressEntry(id) {
+    const prof = getActivePlan(); if (prof.logs.length <= 1) return;
+    prof.logs = prof.logs.filter(l => l.id !== id);
+    const latest = prof.logs[0], stats = calculateStats(prof.gender, prof.ft, prof.in, latest.weight, latest.bf, prof.goal, prof.targetBf);
+    Object.assign(prof, { weight: latest.weight, bf: latest.bf, targetCal: stats.targetCal, targetPro: stats.targetPro, scale: stats.scale });
+    saveState(); render();
+  }
+
+  function renderProgressLog(prof) {
+    const startBf = prof.startBf ?? prof.bf, currBf = prof.bf, goalBf = prof.targetBf ?? Math.max(8, startBf - 5);
+    document.getElementById('bf-log-title').textContent = `📉 Body Fat Progress & Adaptive Log (${startBf}% → ${goalBf}% Goal)`;
+    const pct = startBf > goalBf ? Math.max(0, Math.min(100, ((startBf - currBf) / (startBf - goalBf)) * 100)) : (currBf <= goalBf ? 100 : 0);
+    document.getElementById('bar-bf-goal').style.width = pct + '%';
+    document.getElementById('bf-bar-left').textContent = `Current: ${currBf}% BF (${prof.weight} lbs)`;
+    const rem = Number((currBf - goalBf).toFixed(1));
+    document.getElementById('bf-bar-right').innerHTML = rem <= 0 ? `<strong>🎉 Goal Reached!</strong>` : `<strong>${rem}% BF to goal</strong>`;
+
+    renderTrendChart(prof.logs || []);
+
+    const wk = computeWeeklyStats(prof);
+    document.getElementById('wk-avg-wt').textContent = `${wk.avgWt} lbs`;
+    document.getElementById('wk-delta-wt').textContent = wk.wtDelta !== null ? `${wk.wtDelta > 0 ? '+' : ''}${wk.wtDelta} lbs trend` : 'Baseline';
+    document.getElementById('wk-avg-bf').textContent = `${wk.avgBf}%`;
+    document.getElementById('wk-delta-bf').textContent = wk.bfDelta !== null ? `${wk.bfDelta > 0 ? '+' : ''}${wk.bfDelta}% trend` : `Goal: ${goalBf}%`;
+    document.getElementById('wk-count').textContent = `${wk.weekLogCount} logged`;
+    document.getElementById('wk-last-date').textContent = `Last: ${wk.lastDateLabel}`;
+
+    const banner = document.getElementById('weekly-prompt-banner');
+    banner.classList.toggle('up-to-date', wk.daysSinceLast < 6);
+    document.getElementById('weekly-prompt-text').textContent = wk.daysSinceLast >= 6
+      ? `⏰ Weekly Check-In Due (${wk.daysSinceLast}d ago): Please add your weekly body fat % to track your weight loss!`
+      : `✅ Weekly Check-In Active: Add your weekly body fat % anytime to track your weight loss & update portions.`;
+
+    if (!document.getElementById('log-date').value) document.getElementById('log-date').value = getTodayISO();
+    document.getElementById('log-weight').value = prof.weight;
+    document.getElementById('log-bf').value = prof.bf;
+
+    const listEl = document.getElementById('log-history-list'); listEl.innerHTML = '';
+    (prof.logs || []).forEach(entry => {
+      const li = document.createElement('li'); li.className = 'log-entry';
+      li.innerHTML = `<span><strong>${entry.date}</strong> • ${entry.weight} lbs • <strong>${entry.bf}% BF</strong></span>
+        <div style="display:flex;align-items:center;gap:6px;"><span class="log-plan-badge">${entry.targetCal} kcal (${entry.scale}x)</span>
+        ${prof.logs.length > 1 ? `<button class="btn-del-log" onclick="deleteProgressEntry('\${entry.id}')">✕</button>` : ''}</div>`;
+      listEl.appendChild(li);
+    });
+  }
+
+  function formatScaledQty(baseQty, scale, step) { return Number(Math.max(step, Math.round((baseQty * scale) / step) * step).toFixed(2)); }
+  function setRotation(m) { state.rotation = m; saveState(); render(); }
+  function setSchedule(n) { state.schedule = n; saveState(); render(); }
+  function setGymBoost(b) { state.gymBoost = b; saveState(); render(); }
+  function toggleItem(id) { state.checkedItems[id] = !state.checkedItems[id]; saveState(); render(); }
+  function toggleEssential(id) { state.essentials[id] = !state.essentials[id]; saveState(); renderEssentials(); }
+  function resetDay() { state.checkedItems = {}; state.essentials = {}; saveState(); render(); showToast("Checklist cleared!"); }
+  function showToast(m) { const t = document.getElementById('toast'); t.textContent = m; t.classList.add('show'); setTimeout(() => t.classList.remove('show'), 2500); }
+  function togglePrep() { const c = document.getElementById('prep-content'); c.classList.toggle('open'); document.getElementById('prep-arrow').textContent = c.classList.contains('open') ? '▲' : '▼'; }
+
+  function updateRotationButtonLabels(prof) {
+    const swaps = prof.swaps || DEFAULT_SWAPS, diffsA = [], diffsB = [];
+    Object.keys(FOOD_CATALOG).forEach(k => {
+      const p = swaps[k];
+      if (p && p.a !== p.b) { diffsA.push(FOOD_CATALOG[k].options[p.a].short); diffsB.push(FOOD_CATALOG[k].options[p.b].short); }
+    });
+    const btnA = document.getElementById('btn-dayA'), btnB = document.getElementById('btn-dayB'), lbl = document.getElementById('rotation-box-label');
+    if (diffsA.length === 0) { lbl.textContent = "Daily Food Rotation Mode"; btnA.textContent = "Day A"; btnB.textContent = "Day B"; }
+    else if (diffsA.length === 1) { lbl.textContent = `${diffsA[0]} & ${diffsB[0]} Rotation`; btnA.textContent = `${diffsA[0]} Day`; btnB.textContent = `${diffsB[0]} Day`; }
+    else { lbl.textContent = `Custom A/B Rotation`; btnA.textContent = `Day A (${diffsA.slice(0,2).join('/')})`; btnB.textContent = `Day B (${diffsB.slice(0,2).join('/')})`; }
+  }
+
+  function getSwappableFoodDisplay(item, scale, prof) {
+    const swaps = prof.swaps || DEFAULT_SWAPS, cat = FOOD_CATALOG[item.cat], pair = swaps[item.cat];
+    const isB = state.rotation === 'dayB' || (state.rotation === 'split' && item.mealSlot === 2);
+    const opt = cat.options[isB ? pair.b : pair.a] || cat.options[Object.keys(cat.options)[0]];
+    const qty = formatScaledQty(item.qty * (opt.qtyMultiplier || 1), scale, opt.roundToOverride || item.roundTo || cat.roundTo);
+    const badge = (pair.a !== pair.b || item.cat === 'greens') ? `<span class="green-tag ${isB ? 'tag-bok' : 'tag-kale'}">${opt.short}</span>` : '';
+    return `${qty} ${qty === 1 ? opt.unitSingular : opt.unitPlural}${item.suffix || ''} ${badge}`;
+  }
+
+  function updateGrocerySettings() { state.groceryDays = parseInt(document.getElementById('groc-days').value, 10) || 7; state.groceryGymDays = Math.min(state.groceryDays, parseInt(document.getElementById('groc-gym-days').value, 10) || 0); saveState(); renderGroceryList(); }
+  function toggleGroceryItem(id) { state.groceryChecked[id] = !state.groceryChecked[id]; saveState(); renderGroceryList(); }
+  function clearGroceryChecks() { state.groceryChecked = {}; saveState(); renderGroceryList(); }
+
+  function buildGroceryItems() {
+    const prof = getActivePlan(), swaps = prof.swaps || DEFAULT_SWAPS, scale = prof.scale || 1.0, days = state.groceryDays || 7, gymDays = Math.min(days, state.groceryGymDays ?? 3), items = [];
+    const getCounts = k => (state.rotation === 'dayA' || swaps[k].a === swaps[k].b) ? [{ key: swaps[k].a, w: days }] : (state.rotation === 'dayB' ? [{ key: swaps[k].b, w: days }] : [{ key: swaps[k].a, w: days * 0.5 }, { key: swaps[k].b, w: days * 0.5 }]);
+    getCounts('protein').forEach((e, i) => { const o = FOOD_CATALOG.protein.options[e.key]; items.push({ id: `gp_${i}`, main: `${Math.ceil(4 * o.grocRatio * scale * e.w)} ${o.groceryUnit}`, sub: `${o.name} (${e.w}d)` }); });
+    getCounts('legumes').forEach((e, i) => { const o = FOOD_CATALOG.legumes.options[e.key], c = Number((2.5 * scale * e.w).toFixed(1)); items.push({ id: `gl_${i}`, main: o.cookedPerLbDry === 1 ? `${Math.ceil(c)} ${o.groceryUnit}` : `${Number((c / o.cookedPerLbDry).toFixed(2))} ${o.groceryUnit}`, sub: `~${c} cups cooked ${o.name.toLowerCase()}` }); });
+    getCounts('grain').forEach((e, i) => { const o = FOOD_CATALOG.grain.options[e.key], c = Number((1.5 * scale * e.w).toFixed(1)); items.push({ id: `gg_${i}`, main: `${Number((c / o.cookedPerDry).toFixed(2))} ${o.groceryUnit}`, sub: `~${c} cups cooked ${o.name.toLowerCase()}` }); });
+    getCounts('greens').forEach((e, i) => { const o = FOOD_CATALOG.greens.options[e.key], c = Number((2.5 * scale * e.w).toFixed(1)); items.push({ id: `gv_${i}`, main: `${Math.max(1, Math.ceil(c / o.cookedPerUnit))} ${o.groceryUnit}`, sub: `~${c} cups cooked ${o.name.toLowerCase()}` }); });
+    getCounts('fat').forEach((e, i) => { const o = FOOD_CATALOG.fat.options[e.key]; items.push({ id: `gf_${i}`, main: `${Math.ceil(1.5 * o.grocRatio * scale * e.w)} ${o.groceryUnit}`, sub: `${o.name} (${e.w}d)` }); });
+    const milk = Number((1.0 * scale * days + 0.5 * gymDays).toFixed(1)), chia = Math.ceil(2 * scale * days);
+    items.push({ id: "g_milk", main: `${milk} cups 2% Milk`, sub: `Includes ${gymDays} gym shakes` }, { id: "g_chia", main: `${chia} tbsp Chia Seeds`, sub: `Plus iodized salt` });
+    if (gymDays > 0) items.push({ id: "g_gym", main: `${Number((1.25 * gymDays).toFixed(2))} scoops Whey Isolate`, sub: `For ${gymDays} Gym Boost days` });
+    return items;
+  }
+
+  function renderGroceryList() {
+    const prof = getActivePlan(), days = state.groceryDays || 7;
+    document.getElementById('grocery-title').textContent = `🛒 Custom Grocery List (${days} Days • ${prof.scale}x)`;
+    const listEl = document.getElementById('grocery-list-container'); listEl.innerHTML = '';
+    buildGroceryItems().forEach(item => {
+      const li = document.createElement('li'); li.className = 'grocery-item' + (state.groceryChecked[item.id] ? ' checked' : '');
+      li.onclick = () => toggleGroceryItem(item.id);
+      li.innerHTML = `<div class="checkbox-custom" style="margin-top:2px;"><svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"></polyline></svg></div><div><div class="grocery-main">${item.main}</div><div class="grocery-sub">${item.sub}</div></div>`;
+      listEl.appendChild(li);
+    });
+  }
+
+  function copyGroceryList() {
+    const txt = buildGroceryItems().map(i => `- [ ] ${i.main} (${i.sub})`).join('\n');
+    const t = document.createElement('textarea'); t.value = txt; document.body.appendChild(t); t.select();
+    try { document.execCommand('copy'); showToast("Grocery list copied!"); } catch (e) {}
+    document.body.removeChild(t);
+  }
+
+  function renderEssentials() {
+    ['ess-salt', 'ess-sun'].forEach(id => document.getElementById(id).classList.toggle('checked', !!state.essentials[id]));
+  }
+
+  function render() {
+    const prof = getActivePlan(), scale = prof.scale || 1.0;
+    const pill = document.getElementById('account-status-pill');
+    const authBtn = document.getElementById('btn-auth-action');
+    const titleEl = document.getElementById('header-main-title');
+
+    if (state.activeAccountEmail) {
+      titleEl.textContent = `${prof.name}'s Fat-Loss Tracker`;
+      pill.style.display = 'inline-flex';
+      pill.textContent = `✓ Signed in: ${state.activeAccountEmail}`;
+      authBtn.textContent = 'Sign Out';
+    } else {
+      titleEl.textContent = 'Minimalist Fat-Loss Tracker';
+      pill.style.display = 'none';
+      authBtn.textContent = 'Create Account';
+    }
+
+    updateCloudStatusBadge();
+    updateRotationButtonLabels(prof); renderProgressLog(prof); renderEssentials(); renderGroceryList();
+
+    ['dayA', 'dayB', 'split'].forEach(m => document.getElementById('btn-' + m).classList.toggle('active', state.rotation === m));
+    document.getElementById('sched-3').classList.toggle('active', state.schedule === 3);
+    document.getElementById('sched-2').classList.toggle('active', state.schedule === 2);
+    document.getElementById('gym-off').classList.toggle('active', !state.gymBoost);
+    document.getElementById('gym-on').classList.toggle('gym-active', state.gymBoost);
+
+    let activeMeals = state.schedule === 2 ? [...meals2Data] : [...meals3Data];
+    if (state.gymBoost) activeMeals.push(gymBoostMeal);
+
+    const tCal = prof.targetCal + (state.gymBoost ? 210 : 0), tPro = Math.round(95 * scale) + (state.gymBoost ? 34 : 0), tCarb = Math.round(220 * scale) + (state.gymBoost ? 8 : 0), tFat = Math.round(59 * scale) + (state.gymBoost ? 4 : 0);
+    document.getElementById('target-cal').textContent = tCal; document.getElementById('target-pro').textContent = tPro; document.getElementById('target-carb').textContent = tCarb; document.getElementById('target-fat').textContent = tFat;
+    document.getElementById('subtitle-targets').textContent = `${state.gymBoost ? 'Gym Day' : 'Rest Day'}: ~${tCal} kcal • ${tPro}g Protein`;
+
+    const container = document.getElementById('meals-container'); container.innerHTML = '';
+    let cCal = 0, cPro = 0, cCarb = 0, cFat = 0;
+
+    activeMeals.forEach(meal => {
+      let mCal = 0, mPro = 0; const f = meal.isGym ? 1.0 : scale;
+      meal.items.forEach(i => { mCal += i.cal * f; mPro += i.pro * f; if (state.checkedItems[i.id]) { cCal += i.cal * f; cPro += i.pro * f; cCarb += i.carb * f; cFat += i.fat * f; } });
+      const card = document.createElement('div'); card.className = 'meal-card' + (meal.isGym ? ' gym-card' : '');
+      card.innerHTML = `<div class="meal-header"><div class="meal-title">${meal.title}</div><div class="meal-badge ${meal.isGym ? 'gym-badge' : ''}">~${Math.round(mCal)} kcal • ${Math.round(mPro)}g protein</div></div>`;
+      const ul = document.createElement('ul'); ul.className = 'food-list';
+      meal.items.forEach(item => {
+        const li = document.createElement('li'); li.className = 'food-item' + (state.checkedItems[item.id] ? ' checked' : '');
+        li.onclick = () => toggleItem(item.id);
+        const name = item.cat ? getSwappableFoodDisplay(item, f, prof) : `${formatScaledQty(item.qty, f, item.roundTo)} ${item.unit}${item.isGymTag ? ' <span class="green-tag tag-gym">Recovery</span>' : ''}`;
+        li.innerHTML = `<div class="checkbox-custom"><svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"></polyline></svg></div><div class="food-details"><div class="food-name">${name}</div><div class="food-macros">${Math.round(item.cal * f)} kcal • ${Number((item.pro * f).toFixed(1))}g P</div></div>`;
+        ul.appendChild(li);
+      });
+      card.appendChild(ul); container.appendChild(card);
+    });
+
+    document.getElementById('val-cal').textContent = Math.round(cCal); document.getElementById('val-pro').textContent = Math.round(cPro) + 'g'; document.getElementById('val-carb').textContent = Math.round(cCarb) + 'g'; document.getElementById('val-fat').textContent = Math.round(cFat) + 'g';
+    document.getElementById('bar-cal').style.width = Math.min(100, (cCal / tCal) * 100) + '%'; document.getElementById('bar-pro').style.width = Math.min(100, (cPro / tPro) * 100) + '%'; document.getElementById('bar-carb').style.width = Math.min(100, (cCarb / tCarb) * 100) + '%'; document.getElementById('bar-fat').style.width = Math.min(100, (cFat / tFat) * 100) + '%';
+  }
+
+  (async function initApp() {
+    await loadState();
+    render();
+  })();
+</script>
+</body>
+</html>
